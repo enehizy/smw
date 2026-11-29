@@ -1,7 +1,11 @@
 {
   "name": "Ochuko Orugbo",
   "role": "Creative Director & Brand strategist",
-  "photo": "/images/team-2.webp",
-  "photoFraming": "100 50 35",
+  "photo": "/images/uploads/💫!📌.jpg",
+  "photoFraming": {
+    "zoom": 215,
+    "x": 45,
+    "y": 35
+  },
   "order": 3
 }
