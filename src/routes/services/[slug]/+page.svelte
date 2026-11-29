@@ -1,33 +1,42 @@
 <script lang="ts">
 	import PageHeading from '#lib/components/PageHeading.svelte';
-	import { services } from '#lib/data.ts';
+	import Modal from '#lib/components/Modal.svelte';
+	import EmailForm from '#lib/components/EmailForm.svelte';
+	import { aboutPage, services, site } from '#lib/content.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 	const service = $derived(data.service);
+	let emailOpen = $state(false);
 </script>
 
 <svelte:head>
-	<title>{service.title} — Slesh Music Worldwide</title>
+	<title>{service.title} — {site.name}</title>
 	<meta name="description" content={service.description} />
 </svelte:head>
 
-<PageHeading title="Services" subtitle={service.title} />
+<PageHeading title={aboutPage.servicePageTitle} subtitle={service.title} />
 
 <section class="section">
 	<div class="service">
 		<div class="copy">
 			<p class="card-text">{service.description}</p>
-			<a class="btn" href="/contact?subject={encodeURIComponent(service.subject)}">{service.cta}</a>
+			<button class="btn" type="button" onclick={() => (emailOpen = true)}>{service.buttonLabel}</button>
 			<nav class="others" aria-label="Other services">
 				{#each services.filter((s) => s.slug !== service.slug) as s (s.slug)}
 					<a href="/services/{s.slug}">{s.title} →</a>
 				{/each}
 			</nav>
 		</div>
-		<img src={service.image} alt="" width="692" height="480" />
+		<img src={service.image} alt="" width="692" height="480" style:object-position="center {service.imageFocus}%" />
 	</div>
 </section>
+
+<Modal bind:open={emailOpen} label="Send an e-mail">
+	{#key service.slug}
+		<EmailForm idPrefix="service-email" subject={service.subject} inModal />
+	{/key}
+</Modal>
 
 <style>
 	.section {

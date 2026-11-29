@@ -1,6 +1,5 @@
 <script lang="ts">
-	import { intro } from '#lib/data.ts';
-	import { artists, news, releases } from '#lib/content.ts';
+	import { artists, homePage as home, lines, news, releases, site } from '#lib/content.ts';
 	import ReleaseGrid from '#lib/components/ReleaseGrid.svelte';
 	import NewsCard from '#lib/components/NewsCard.svelte';
 	import VideoGrid from '#lib/components/VideoGrid.svelte';
@@ -26,26 +25,25 @@
 </script>
 
 <svelte:head>
-	<title>Slesh Music Worldwide — More Than Music</title>
-	<meta
-		name="description"
-		content="Discover the music, artists, and culture shaping the next wave of African entertainment."
-	/>
+	<title>{home.metaTitle}</title>
+	<meta name="description" content={home.heroText} />
 </svelte:head>
 
 <section class="hero">
 	<div class="hero-inner">
-		<img class="hero-logo" src="/images/logo.webp" alt="Slesh Music Worldwide logo" width="380" height="380" />
+		<img class="hero-logo" src={site.logo} alt="{site.name} logo" width="380" height="380" />
 		<div class="hero-content">
-			<h1>More Than Music.<br />A World of Our Own.</h1>
-			<p>Discover the music, artists, and culture shaping the next wave of African entertainment.</p>
-			<a class="btn" href="/music">Explore Music</a>
+			<h1>{#each lines(home.heroTitle) as line, i (i)}{#if i}<br />{/if}{line}{/each}</h1>
+			<p>{home.heroText}</p>
+			{#if home.heroButtonLabel && home.heroButtonLink}
+				<a class="btn" href={home.heroButtonLink}>{home.heroButtonLabel}</a>
+			{/if}
 		</div>
 	</div>
 </section>
 
 <section class="section stack" aria-labelledby="artists-heading" aria-roledescription="carousel">
-	<h2 id="artists-heading" class="section-heading">Artists</h2>
+	<h2 id="artists-heading" class="section-heading">{home.artistsHeading}</h2>
 	<div class="slider">
 		<button type="button" class="slide-btn prev" aria-label="Previous artist" disabled={index === 0} onclick={() => go(index - 1)}>
 			<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
@@ -68,32 +66,32 @@
 
 <section class="section stack" aria-labelledby="music-heading">
 	<div class="row">
-		<h2 id="music-heading" class="section-heading">Latest Music</h2>
-		<a class="link" href="/music">View all</a>
+		<h2 id="music-heading" class="section-heading">{home.musicHeading}</h2>
+		<a class="link" href="/music/releases">{home.viewAllLabel}</a>
 	</div>
 	<ReleaseGrid releases={releases.slice(0, 4)} />
 </section>
 
 <section class="section stack" aria-labelledby="videos-heading">
 	<div class="row">
-		<h2 id="videos-heading" class="section-heading">Latest Videos</h2>
-		<a class="link" href="/videos">View all</a>
+		<h2 id="videos-heading" class="section-heading">{home.videosHeading}</h2>
+		<a class="link" href="/videos">{home.viewAllLabel}</a>
 	</div>
 	<VideoGrid limit={3} />
 </section>
 
 <section class="section stack about" aria-labelledby="about-heading">
-	<h2 id="about-heading" class="section-heading">About Us</h2>
+	<h2 id="about-heading" class="section-heading">{home.aboutHeading}</h2>
 	<div class="about-card">
-		<p class="card-text about-copy">{intro}</p>
-		<a class="btn" href="/about">Discover more</a>
+		<p class="card-text about-copy">{home.aboutText}</p>
+		<a class="btn" href="/about">{home.aboutButtonLabel}</a>
 	</div>
 </section>
 
 <section class="section stack" aria-labelledby="news-heading">
 	<div class="row">
-		<h2 id="news-heading" class="section-heading">News &amp; Updates</h2>
-		<a class="link" href="/news">View all</a>
+		<h2 id="news-heading" class="section-heading">{home.newsHeading}</h2>
+		<a class="link" href="/news">{home.viewAllLabel}</a>
 	</div>
 	<ul class="news">
 		{#each news.slice(0, 3) as item (item.slug)}
@@ -102,12 +100,18 @@
 	</ul>
 </section>
 
-<a class="merch" href="/shop" aria-label="Love World merch collection — coming soon. Visit the shop.">
-	<img src="/images/merch-teaser.webp" alt="" loading="lazy" />
-</a>
+{#if home.merchImage}
+	{#if home.merchLink}
+		<a class="merch" href={home.merchLink}>
+			<img src={home.merchImage} alt={home.merchAlt} loading="lazy" />
+		</a>
+	{:else}
+		<div class="merch"><img src={home.merchImage} alt={home.merchAlt} loading="lazy" /></div>
+	{/if}
+{/if}
 
 <section class="section stack" aria-labelledby="contact-heading">
-	<h2 id="contact-heading" class="section-heading">Get In Touch</h2>
+	<h2 id="contact-heading" class="section-heading">{home.contactHeading}</h2>
 	<div class="contact">
 		<EmailForm idPrefix="home-email" />
 		<CallCard />

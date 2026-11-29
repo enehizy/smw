@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { platforms, type Release } from '../content.ts';
+	import { platforms, site, type Release } from '../content.ts';
 	import Modal from './Modal.svelte';
 
 	let { release }: { release: Release } = $props();
@@ -49,7 +49,7 @@
 				{#if release.link}
 					<li>
 						<a class="platform" href={release.link} target="_blank" rel="noopener noreferrer">
-							All platforms<span aria-hidden="true">↗</span>
+							{site.allPlatformsLabel}<span aria-hidden="true">↗</span>
 						</a>
 					</li>
 				{/if}

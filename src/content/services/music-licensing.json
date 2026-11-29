@@ -1,0 +1,10 @@
+{
+	"title": "Music Licensing",
+	"order": 3,
+	"icon": "svc-licensing",
+	"description": "Use our sounds for commercial and creative purposes across advertising, film, television, digital media and other audio-visual productions through music licensing opportunities.",
+	"buttonLabel": "Use our music",
+	"subject": "Music Licensing",
+	"image": "/images/service-licensing.webp",
+	"imageFocus": 22
+}

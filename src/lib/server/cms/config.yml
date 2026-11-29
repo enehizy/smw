@@ -41,6 +41,16 @@ collections:
         required: false
         hint: Square images work best. Leave empty to use the SMW logo.
       - { name: body, label: Article, widget: markdown }
+      - name: ctaLabel
+        label: Button text
+        widget: string
+        required: false
+        hint: Optional button under the article, e.g. Pre-Order or Listen now.
+      - name: ctaLink
+        label: Button link
+        widget: string
+        required: false
+        hint: Where the button goes. The button only shows when both the text and the link are filled in.
 
   - name: releases
     label: Music
@@ -145,6 +155,54 @@ collections:
         default: 10
         hint: Lower numbers appear first. The person with the lowest number (e.g. the founder) is shown large.
 
+  - name: merch
+    label: Merch
+    label_singular: Product
+    description: Products on the Shop page. While there are no products, the Shop page shows the "coming soon" sign-up instead.
+    folder: src/content/merch
+    extension: json
+    format: json
+    create: true
+    slug: '{{slug}}'
+    identifier_field: name
+    summary: '{{order}}. {{name}} — {{price}}'
+    sortable_fields: [order, name]
+    fields:
+      - { name: name, label: Product name, widget: string }
+      - name: price
+        label: Price
+        widget: string
+        hint: Shown exactly as typed, e.g. ₦25,000 or R450.
+      - name: image
+        label: Photo
+        widget: image
+        hint: Square photo, at least 800 × 800. It is cropped to a square.
+      - name: description
+        label: Short description
+        widget: text
+        required: false
+        hint: Optional. One line, e.g. sizes or colours.
+      - name: buyLink
+        label: Buy link
+        widget: string
+        required: false
+        hint: Optional. Leave empty to take orders on WhatsApp (number set under Pages → Shop page). Fill in only to send this product to a store or payment link instead.
+      - name: status
+        label: Status
+        widget: select
+        default: available
+        options:
+          - { label: For sale, value: available }
+          - { label: Coming soon (shown with a badge, no Buy button), value: coming-soon }
+          - { label: Sold out, value: sold-out }
+      - name: order
+        label: Order
+        widget: number
+        value_type: int
+        min: 1
+        default: 10
+        hint: Lower numbers appear first.
+
   - name: artists
     label: Artists
     label_singular: Artist
@@ -185,3 +243,285 @@ collections:
           - { name: tiktok, label: TikTok, widget: string, required: false }
           - { name: x, label: X (Twitter), widget: string, required: false }
       - { name: bio, label: Biography, widget: markdown }
+
+  - name: services
+    label: Services
+    label_singular: Service
+    folder: src/content/services
+    extension: json
+    format: json
+    create: true
+    slug: '{{slug}}'
+    summary: '{{order}}. {{title}}'
+    sortable_fields: [order, title]
+    hint: Shown under "Services We Offer" on the About page; each has its own page at /services/<name>.
+    fields:
+      - { name: title, label: Title, widget: string }
+      - name: order
+        label: Order
+        widget: number
+        value_type: int
+        min: 1
+        default: 10
+        hint: Lower numbers appear first.
+      - name: icon
+        label: Icon
+        widget: select
+        options:
+          - { label: Brand / handshake, value: svc-brand }
+          - { label: Shows / microphone, value: svc-shows }
+          - { label: Licensing / music, value: svc-licensing }
+      - { name: description, label: Description, widget: text }
+      - name: buttonLabel
+        label: Button text
+        widget: string
+        hint: e.g. Book now. The button opens the e-mail form on the same page.
+      - name: subject
+        label: E-mail subject
+        widget: string
+        hint: Preselected in the e-mail form. Must match one of the subjects in Site settings → Contact form exactly.
+      - { name: image, label: Photo, widget: image }
+      - name: imageFocus
+        label: Photo focus (top to bottom)
+        widget: number
+        value_type: int
+        min: 0
+        max: 100
+        default: 50
+        hint: The photo is cropped to fit. 0 keeps the top in view, 50 the middle, 100 the bottom.
+
+  - name: settings
+    label: Site settings
+    editor: { preview: false }
+    files:
+      - name: site
+        label: General
+        file: src/content/settings/site.json
+        format: json
+        fields:
+          - { name: name, label: Site name, widget: string, hint: Used in page titles, the footer and the logo wordmark. }
+          - { name: logo, label: Logo, widget: image }
+          - name: phones
+            label: Phone numbers
+            widget: list
+            field: { name: phone, label: Phone number, widget: string }
+          - { name: address, label: HQ address, widget: string, hint: Shown under "Visit Our HQ" on the Contact page. }
+          - name: socials
+            label: Social media links (footer)
+            widget: list
+            summary: '{{platform}}'
+            fields:
+              - name: platform
+                label: Platform
+                widget: select
+                options:
+                  - { label: Instagram, value: instagram }
+                  - { label: YouTube, value: youtube }
+                  - { label: X (Twitter), value: x }
+                  - { label: Facebook, value: facebook }
+                  - { label: TikTok, value: tiktok }
+              - { name: url, label: Link, widget: string }
+          - { name: copyright, label: Footer text, widget: string, hint: Shown after the site name and year. }
+          - { name: shopBadge, label: Shop badge, widget: string, required: false, hint: Small label on the Shop link, e.g. Coming soon. Leave empty to hide it. It hides by itself once products are added in Merch. }
+          - name: menu
+            label: Menu
+            widget: object
+            collapsed: true
+            hint: Labels of the main menu links.
+            fields:
+              - { name: home, label: Home, widget: string }
+              - { name: about, label: About, widget: string }
+              - { name: artists, label: Artists & Music, widget: string }
+              - { name: news, label: News, widget: string }
+              - { name: contact, label: Contact, widget: string }
+              - { name: shop, label: Shop, widget: string }
+              - { name: title, label: Mobile menu heading, widget: string }
+          - { name: allPlatformsLabel, label: '"All platforms" link text', widget: string, hint: Last link in a release's Listen on list. }
+          - { name: noVideosText, label: Text when there are no videos, widget: string }
+
+      - name: contact-form
+        label: Contact form
+        file: src/content/settings/contact-form.json
+        format: json
+        fields:
+          - name: subjects
+            label: Subjects
+            widget: list
+            summary: '{{name}}'
+            hint: Options in the Subject dropdown.
+            fields:
+              - { name: name, label: Subject, widget: string }
+              - name: emailTitle
+                label: E-mail title
+                widget: string
+                hint: Heading and subject line of the e-mail you receive, e.g. Brand Partnership Request.
+          - name: otherLabel
+            label: '"Other" option'
+            widget: string
+            hint: Last option in the dropdown; choosing it lets the visitor type their own subject.
+          - { name: emailFormTitle, label: E-mail form heading, widget: string }
+          - { name: callCardTitle, label: Call card heading, widget: string }
+          - { name: successTitle, label: Sent message title, widget: string }
+          - { name: successMessage, label: Sent message text, widget: string }
+          - { name: namePlaceholder, label: Name box placeholder, widget: string }
+          - { name: emailPlaceholder, label: E-mail box placeholder, widget: string }
+          - { name: subjectPlaceholder, label: Subject dropdown placeholder, widget: string }
+          - { name: customSubjectPlaceholder, label: Own-subject box placeholder, widget: string }
+          - { name: messagePlaceholder, label: Message box placeholder, widget: string }
+          - { name: sendLabel, label: Send button text, widget: string }
+
+      - name: emails
+        label: Auto-reply e-mail
+        file: src/content/settings/emails.json
+        format: json
+        fields:
+          - { name: autoReplySubject, label: Subject line, widget: string, hint: The site name is added at the end. }
+          - { name: autoReplyHeading, label: Heading, widget: string, hint: '{name} is replaced with the visitor''s first name.' }
+          - { name: autoReplySubheading, label: Line under the heading, widget: string }
+          - { name: autoReplyText, label: Message, widget: text }
+          - { name: autoReplyButtonLabel, label: Button text, widget: string, required: false }
+          - { name: autoReplyButtonLink, label: Button link, widget: string, required: false, hint: A page on the site (e.g. /music) or a full web address. Leave empty to hide the button. }
+
+  - name: pages
+    label: Pages
+    editor: { preview: false }
+    files:
+      - name: home
+        label: Home page
+        file: src/content/pages/home.json
+        format: json
+        fields:
+          - { name: metaTitle, label: Browser tab / Google title, widget: string }
+          - { name: heroTitle, label: Hero title, widget: text, hint: Each line here is a line on the page. }
+          - { name: heroText, label: Hero text, widget: text }
+          - { name: heroButtonLabel, label: Hero button text, widget: string }
+          - { name: heroButtonLink, label: Hero button link, widget: string }
+          - { name: artistsHeading, label: Artists heading, widget: string }
+          - { name: musicHeading, label: Music heading, widget: string }
+          - { name: videosHeading, label: Videos heading, widget: string }
+          - { name: aboutHeading, label: About heading, widget: string }
+          - { name: aboutText, label: About text, widget: text }
+          - { name: aboutButtonLabel, label: About button text, widget: string }
+          - { name: newsHeading, label: News heading, widget: string }
+          - { name: viewAllLabel, label: '"View all" link text', widget: string }
+          - { name: merchImage, label: Merch banner image, widget: image, required: false }
+          - { name: merchLink, label: Merch banner link, widget: string, required: false }
+          - { name: merchAlt, label: Merch banner description, widget: string, required: false, hint: Read aloud by screen readers. }
+          - { name: contactHeading, label: Contact heading, widget: string }
+
+      - name: about
+        label: About page
+        file: src/content/pages/about.json
+        format: json
+        fields:
+          - { name: title, label: Page title, widget: string }
+          - { name: subtitle, label: Subtitle, widget: string }
+          - { name: intro, label: Introduction, widget: text }
+          - { name: missionHeading, label: Mission heading, widget: string }
+          - { name: mission, label: Mission, widget: text }
+          - { name: visionHeading, label: Vision heading, widget: string }
+          - { name: vision, label: Vision, widget: text }
+          - { name: servicesHeading, label: Services heading, widget: string }
+          - { name: teamHeading, label: Team heading, widget: string }
+          - { name: servicePageTitle, label: Service pages title, widget: string, hint: Big title on each service's own page. }
+
+      - name: music
+        label: Music page (Music + Videos)
+        file: src/content/pages/music.json
+        format: json
+        fields:
+          - { name: title, label: Page title, widget: string }
+          - { name: subtitle, label: Subtitle, widget: string }
+          - name: description
+            label: Search description
+            widget: text
+            hint: Shown by Google and when the link is shared.
+          - { name: musicHeading, label: Music section heading, widget: string }
+          - { name: videosHeading, label: Videos section heading, widget: string }
+
+      - name: releases
+        label: Music only page ("View all" from Latest Music)
+        file: src/content/pages/releases.json
+        format: json
+        fields:
+          - { name: title, label: Page title, widget: string }
+          - { name: subtitle, label: Subtitle, widget: string }
+          - { name: description, label: Search description, widget: text }
+
+      - name: videos
+        label: Videos page
+        file: src/content/pages/videos.json
+        format: json
+        fields:
+          - { name: title, label: Page title, widget: string }
+          - { name: subtitle, label: Subtitle, widget: string }
+          - { name: description, label: Search description, widget: text }
+
+      - name: artists
+        label: Artists page
+        file: src/content/pages/artists.json
+        format: json
+        fields:
+          - { name: title, label: Page title, widget: string }
+          - { name: subtitle, label: Subtitle, widget: string }
+          - { name: musicHeading, label: Music heading, widget: string }
+          - { name: videosHeading, label: Videos heading, widget: string }
+
+      - name: news
+        label: News & Updates page
+        file: src/content/pages/news.json
+        format: json
+        fields:
+          - { name: title, label: Page title, widget: string }
+          - { name: subtitle, label: Subtitle, widget: string }
+          - { name: backLabel, label: Back link text (on articles), widget: string }
+
+      - name: contact
+        label: Contact page
+        file: src/content/pages/contact.json
+        format: json
+        fields:
+          - { name: title, label: Page title, widget: string }
+          - { name: subtitle, label: Subtitle, widget: string }
+          - { name: emailOptionTitle, label: E-mail option title, widget: string }
+          - { name: emailOptionText, label: E-mail option text, widget: string }
+          - { name: callOptionTitle, label: Call option title, widget: string }
+          - { name: visitOptionTitle, label: Visit option title, widget: string, hint: The address itself is in Site settings → General. }
+
+      - name: shop
+        label: Shop page
+        file: src/content/pages/shop.json
+        format: json
+        fields:
+          - { name: backgroundImage, label: Background photo, widget: image, required: false, hint: Fills the whole section behind the text. A wide photo of at least 1600 px works best. }
+          - { name: title, label: Big title, widget: text, hint: Each line here is a line on the page. }
+          - { name: tagline, label: Tagline, widget: string }
+          - { name: badge, label: Coming soon text, widget: string }
+          - { name: description, label: Search description, widget: string }
+          - { name: notifyText, label: Sign-up intro, widget: string }
+          - { name: notifyHeading, label: Sign-up heading, widget: string }
+          - { name: emailPlaceholder, label: E-mail box placeholder, widget: string }
+          - { name: buttonLabel, label: Button text, widget: string }
+          - { name: successTitle, label: Thank-you title, widget: string }
+          - { name: successMessage, label: Thank-you text, widget: string }
+          - { name: storeTitle, label: Store — page title, widget: string, hint: Used once products are added in Merch (the coming-soon section above is shown until then). }
+          - { name: storeSubtitle, label: Store — subtitle, widget: string }
+          - { name: buyLabel, label: Store — buy button text, widget: string }
+          - { name: soldOutLabel, label: Store — sold out label, widget: string }
+          - { name: comingSoonLabel, label: Store — coming soon label, widget: string, hint: Badge on products whose status is Coming soon. }
+          - { name: bannerWithProducts, label: Store — show the coming-soon banner below the products, widget: boolean, default: false, required: false, hint: "Turn on to tease the next collection: the banner, title and sign-up from the top of this page appear under the products." }
+          - { name: whatsappNumber, label: Store — WhatsApp number for orders, widget: string, required: false, hint: "With country code, e.g. +234 816 538 4609. Buy now opens a WhatsApp chat to this number, unless a product has its own Buy link." }
+          - { name: orderMessage, label: Store — WhatsApp order message, widget: string, required: false, hint: "The message typed in for the buyer. {product} and {price} are replaced with the product's name and price." }
+
+      - name: errors
+        label: Error pages (404)
+        file: src/content/pages/errors.json
+        format: json
+        fields:
+          - { name: notFoundSubtitle, label: Page not found — subtitle, widget: string }
+          - { name: notFoundText, label: Page not found — text, widget: text }
+          - { name: errorSubtitle, label: Other errors — subtitle, widget: string }
+          - { name: errorText, label: Other errors — text, widget: string }
+          - { name: homeButtonLabel, label: Home button text, widget: string }
+          - { name: musicButtonLabel, label: Music button text, widget: string }
+          - { name: linksHeading, label: Links heading, widget: string }

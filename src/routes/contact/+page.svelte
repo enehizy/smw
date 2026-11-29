@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { site } from '#lib/data.ts';
+	import { contactPage as contact, contactForm, site } from '#lib/content.ts';
 	import PageHeading from '#lib/components/PageHeading.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import Modal from '#lib/components/Modal.svelte';
@@ -17,44 +17,44 @@
 </script>
 
 <svelte:head>
-	<title>Contact — Slesh Music Worldwide</title>
-	<meta name="description" content="Reach out. We’d love to hear from you." />
+	<title>{contact.title} — {site.name}</title>
+	<meta name="description" content={contact.subtitle} />
 </svelte:head>
 
-<PageHeading title="Contact" subtitle="Reach out. We’d love to hear from you." />
+<PageHeading title={contact.title} subtitle={contact.subtitle} />
 
 <section class="section">
 	<div class="options">
 		<button class="option" type="button" aria-haspopup="dialog" onclick={() => (emailOpen = true)}>
 			<span class="icon"><Icon name="email" /></span>
 			<span class="text">
-				<span class="title-md">Send an E-mail</span>
-				<span class="caption">Our team will respond shortly</span>
+				<span class="title-md">{contact.emailOptionTitle}</span>
+				<span class="caption">{contact.emailOptionText}</span>
 			</span>
 		</button>
 
 		<button class="option" type="button" aria-haspopup="dialog" onclick={() => (callOpen = true)}>
 			<span class="icon"><Icon name="call" /></span>
 			<span class="text">
-				<span class="title-md">Give us a call</span>
+				<span class="title-md">{contact.callOptionTitle}</span>
 			</span>
 		</button>
 
 		<div class="option static">
 			<span class="icon"><Icon name="location" /></span>
 			<span class="text">
-				<span class="title-md">Visit Our HQ</span>
+				<span class="title-md">{contact.visitOptionTitle}</span>
 				<span class="caption">{site.address}</span>
 			</span>
 		</div>
 	</div>
 </section>
 
-<Modal bind:open={emailOpen} label="Send an e-mail">
+<Modal bind:open={emailOpen} label={contactForm.emailFormTitle}>
 	<EmailForm idPrefix="contact-email" subject={presetSubject} inModal />
 </Modal>
 
-<Modal bind:open={callOpen} label="Give us a call" width={480}>
+<Modal bind:open={callOpen} label={contactForm.callCardTitle} width={480}>
 	<CallCard />
 </Modal>
 

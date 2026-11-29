@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { subjects } from '../data.ts';
+	import { contactForm, subjectOptions as subjects } from '../content.ts';
 	import Icon from './Icon.svelte';
 
 	let { value = $bindable(''), id, invalid = false }: { value?: string; id: string; invalid?: boolean } =
@@ -71,7 +71,7 @@
 		onclick={() => (open ? (open = false) : openList())}
 		onkeydown={onKeydown}
 	>
-		<span>{value || 'Subject'}</span>
+		<span>{value || contactForm.subjectPlaceholder}</span>
 		<span class="chevron" class:flip={open}><Icon name="chevron-down" /></span>
 	</button>
 

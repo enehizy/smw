@@ -1,12 +1,12 @@
 <script lang="ts">
-	import { site } from '../data.ts';
+	import { contactForm, site } from '../content.ts';
 	import Icon from './Icon.svelte';
 </script>
 
 <div class="call-card">
 	<h3 class="heading title-md">
 		<span class="icon"><Icon name="call" /></span>
-		Give us a call
+		{contactForm.callCardTitle}
 	</h3>
 	{#each site.phones as phone (phone)}
 		<a class="phone" href="tel:{phone.replace(/\s/g, '')}">{phone}</a>

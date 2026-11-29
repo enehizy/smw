@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { site } from '../data.ts';
+	import { site } from '../content.ts';
 	import Icon from './Icon.svelte';
 </script>
 
@@ -14,7 +14,7 @@
 				</li>
 			{/each}
 		</ul>
-		<p class="caption">Slesh Music Worldwide {new Date().getFullYear()}. All Rights Reserved</p>
+		<p class="caption">{site.name} {new Date().getFullYear()}. {site.copyright}</p>
 	</div>
 </footer>
 

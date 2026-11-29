@@ -1,10 +1,12 @@
 <script lang="ts">
 	let { title, subtitle }: { title: string; subtitle: string } = $props();
+	// Keep "&" with the word before it, so "News & Updates" wraps as "News &" / "Updates" on phones.
+	const display = $derived(title.replace(/ & /g, '\u00a0& '));
 </script>
 
 <header class="page-heading">
 	<div class="inner">
-		<h1>{title}</h1>
+		<h1>{display}</h1>
 		<span class="divider" aria-hidden="true"></span>
 		<p>{subtitle}</p>
 	</div>
@@ -63,25 +65,26 @@
 		}
 	}
 
+	/* Figma (mobile section header): title and subtitle stay side by side; a long title wraps. */
 	@media (max-width: 600px) {
-		.inner {
-			flex-direction: column;
-			align-items: flex-start;
-			gap: 4px;
+		.page-heading {
+			padding-block: 16px;
 		}
 
-		.divider {
-			display: none;
+		.inner {
+			gap: 16px;
 		}
 
 		h1 {
-			font-size: 40px;
-			line-height: 44px;
+			width: min-content; /* wrap at every space, so the box hugs the title */
+			font-size: 36px;
+			line-height: 38px;
 		}
 
 		p {
-			font-size: 16px;
-			line-height: 24px;
+			min-width: 0;
+			font-size: 15px;
+			line-height: 20px;
 			letter-spacing: 0;
 		}
 	}

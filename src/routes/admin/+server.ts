@@ -1,5 +1,6 @@
 import { redirect } from '@sveltejs/kit';
 import { hasSession } from '#lib/server/admin-session.ts';
+import { site } from '#lib/content.ts';
 import type { RequestHandler } from './$types';
 
 export const prerender = false;
@@ -20,6 +21,54 @@ const bootstrap = `
 	} catch {}
 `;
 
+const escape = (value: string) =>
+	value.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+// Our own loading screen, shown at once and faded out when Sveltia's editor has drawn its UI
+// (it renders straight into the page, so its buttons show up in the document). The time limit
+// makes sure the splash can never hide an error or sign-in screen for long.
+const splashStyle = `
+	#smw-splash {
+		--bg: #f7f7f7; --ink: #121212; --muted: #5c5c5c; --track: #e2e2e2;
+		position: fixed; inset: 0; z-index: 2147483647;
+		display: grid; place-content: center; justify-items: center; gap: 20px;
+		background: var(--bg); color: var(--ink);
+		font: 500 15px/1.4 'Inter', system-ui, sans-serif; text-align: center;
+		transition: opacity 0.35s ease, visibility 0.35s;
+	}
+	@media (prefers-color-scheme: dark) {
+		#smw-splash { --bg: #121212; --ink: #f3f3f3; --muted: #a3a3a3; --track: #2c2c2c; }
+	}
+	#smw-splash.done { opacity: 0; visibility: hidden; }
+	#smw-splash img { width: 88px; height: 88px; object-fit: contain; }
+	#smw-splash strong { font: 600 20px/1.3 'Montserrat', system-ui, sans-serif; }
+	#smw-splash p { margin: 0; color: var(--muted); }
+	#smw-splash .spin {
+		width: 32px; height: 32px; border-radius: 50%;
+		border: 3px solid var(--track); border-top-color: #b71c2c;
+		animation: smw-spin 0.8s linear infinite;
+	}
+	@keyframes smw-spin { to { transform: rotate(360deg); } }
+	@media (prefers-reduced-motion: reduce) { #smw-splash .spin { animation-duration: 2.4s; } }
+`;
+
+const splashScript = `
+	(() => {
+		const splash = document.getElementById('smw-splash');
+		const hide = () => {
+			observer.disconnect();
+			clearTimeout(limit);
+			splash.classList.add('done');
+			setTimeout(() => splash.remove(), 400);
+		};
+		const ready = () =>
+			[...document.querySelectorAll('button')].filter((b) => !splash.contains(b)).length >= 6;
+		const observer = new MutationObserver(() => ready() && hide());
+		observer.observe(document.body, { childList: true, subtree: true });
+		const limit = setTimeout(hide, 15000);
+	})();
+`;
+
 const page = `<!doctype html>
 <html lang="en">
 	<head>
@@ -27,11 +76,24 @@ const page = `<!doctype html>
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="robots" content="noindex" />
 		<title>SMW Content Manager</title>
+		<link rel="icon" href="${escape(site.logo)}" />
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+		<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500&family=Montserrat:wght@600&display=swap" rel="stylesheet" />
 		<link href="/admin/config.yml" type="application/yaml" rel="cms-config-url" />
+		<style>${splashStyle}</style>
 		<script>${bootstrap}</script>
 		<script src="${SVELTIA}" type="module"></script>
 	</head>
-	<body></body>
+	<body>
+		<div id="smw-splash" role="status" aria-live="polite">
+			<img src="${escape(site.logo)}" alt="" />
+			<strong>${escape(site.name)}</strong>
+			<div class="spin" aria-hidden="true"></div>
+			<p>Loading content manager…</p>
+		</div>
+		<script>${splashScript}</script>
+	</body>
 </html>`;
 
 export const GET: RequestHandler = ({ cookies }) => {
