@@ -2,23 +2,43 @@
 	import MerchCard from '#lib/components/MerchCard.svelte';
 	import PageHeading from '#lib/components/PageHeading.svelte';
 	import SuccessState from '#lib/components/SuccessState.svelte';
-	import { lines, merch, shopPage as shop, site } from '#lib/content.ts';
+	import { frameStyle, lines, merch, shopPage as shop, site } from '#lib/content.ts';
 
 	let email = $state('');
+	let website = $state(''); // honeypot: hidden from people, filled in by bots
 	let error = $state('');
+	let sending = $state(false);
 	let done = $state(false);
 
-	function submit(e: SubmitEvent) {
+	// Saves the address to the launch list (src/routes/api/notify). The thank-you only shows once
+	// it is actually saved.
+	async function submit(e: SubmitEvent) {
 		e.preventDefault();
+		if (sending) return;
 		if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
 			error = 'Please enter a valid e-mail address.';
 			return;
 		}
 		error = '';
-		// TODO: connect to a mailing-list provider.
-		done = true;
+		sending = true;
+		try {
+			const res = await fetch('/api/notify', {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({ email: email.trim(), website })
+			});
+			if (res.ok) {
+				done = true;
+			} else {
+				const body = await res.json().catch(() => null);
+				error = body?.message ?? 'We couldn’t save your sign-up. Please try again later.';
+			}
+		} catch {
+			error = 'No connection. Please check your internet and try again.';
+		} finally {
+			sending = false;
+		}
 	}
-
 </script>
 
 <svelte:head>
@@ -30,7 +50,7 @@
 	<!-- Figma (Prototype → SHOP): full-bleed photo, outlined title, translucent "coming soon" band, light sign-up card. -->
 	<section class="launch" class:photo={shop.backgroundImage}>
 		{#if shop.backgroundImage}
-			<img class="bg" src={shop.backgroundImage} alt="" />
+			<img class="bg" src={shop.backgroundImage} alt="" style={frameStyle(shop.backgroundFraming)} />
 		{/if}
 
 		<div class="announce">
@@ -61,8 +81,12 @@
 						bind:value={email}
 						aria-invalid={!!error}
 					/>
-					{#if error}<p class="field-error">{error}</p>{/if}
-					<button class="btn" type="submit">{shop.buttonLabel}</button>
+					{#if error}<p class="field-error" role="alert">{error}</p>{/if}
+					<div class="hp" aria-hidden="true">
+						<label for="notify-website">Website</label>
+						<input id="notify-website" tabindex="-1" autocomplete="off" bind:value={website} />
+					</div>
+					<button class="btn" type="submit" disabled={sending}>{sending ? 'Sending…' : shop.buttonLabel}</button>
 				</form>
 			{/if}
 		</div>
@@ -93,6 +117,14 @@
 {/if}
 
 <style>
+	.hp {
+		position: absolute;
+		left: -10000px;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+	}
+
 	.store {
 		display: grid;
 		grid-template-columns: repeat(4, minmax(0, 1fr));

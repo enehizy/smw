@@ -6,5 +6,9 @@
 	"buttonLabel": "Book now",
 	"subject": "Show and Performance",
 	"image": "/images/service-shows.jpg",
-	"imageFocus": 50
+	"imageFraming": {
+		"zoom": 100,
+		"x": 50,
+		"y": 50
+	}
 }

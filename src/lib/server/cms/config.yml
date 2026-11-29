@@ -46,6 +46,16 @@ collections:
         widget: image
         required: false
         hint: Square images work best. Leave empty to use the SMW logo.
+      - name: imageFraming
+        label: Photo framing
+        widget: object
+        collapsed: true
+        required: false
+        hint: Zoom in and choose which part of the photo stays in view. Watch the preview on the right while you adjust. The uploaded photo itself is not changed.
+        fields: &framing
+          - { name: zoom, label: Zoom, widget: number, value_type: int, min: 100, max: 300, step: 5, default: 100, after_input: '%', required: false, hint: 100% shows the photo as uploaded; higher zooms in. }
+          - { name: x, label: Left ↔ right, widget: number, value_type: int, min: 0, max: 100, step: 5, default: 50, after_input: '%', required: false, hint: 0 keeps the left side in view, 50 the middle, 100 the right side. }
+          - { name: y, label: Top ↕ bottom, widget: number, value_type: int, min: 0, max: 100, step: 5, default: 50, after_input: '%', required: false, hint: 0 keeps the top in view, 50 the middle, 100 the bottom. }
       - { name: body, label: Article, widget: markdown }
       - name: ctaLabel
         label: Button text
@@ -157,6 +167,13 @@ collections:
         label: Photo
         widget: image
         hint: Square photo, at least 800 × 800. It is cropped to a square.
+      - name: imageFraming
+        label: Photo framing
+        widget: object
+        collapsed: true
+        required: false
+        hint: Zoom in and choose which part of the photo stays in view. Watch the preview on the right while you adjust. The uploaded photo itself is not changed.
+        fields: *framing
       - name: description
         label: Short description
         widget: text
@@ -212,11 +229,25 @@ collections:
         label: Portrait photo
         widget: image
         hint: Tall photo for the Artists page (about 500 × 760).
+      - name: portraitFraming
+        label: Portrait framing
+        widget: object
+        collapsed: true
+        required: false
+        hint: Zoom in and choose which part of the photo stays in view. Watch the preview on the right while you adjust. The uploaded photo itself is not changed.
+        fields: *framing
       - name: banner
         label: Home page photo
         widget: image
         required: false
         hint: Wide photo for the home page slider. Leave empty to use the portrait.
+      - name: bannerFraming
+        label: Home page photo framing
+        widget: object
+        collapsed: true
+        required: false
+        hint: Zoom in and choose which part of the photo stays in view. Watch the preview on the right while you adjust. The uploaded photo itself is not changed.
+        fields: *framing
       - name: socials
         label: Social links
         widget: object
@@ -252,6 +283,13 @@ collections:
         label: Photo
         widget: image
         hint: A portrait photo; it is cropped to fill the tile.
+      - name: photoFraming
+        label: Photo framing
+        widget: object
+        collapsed: true
+        required: false
+        hint: Zoom in and choose which part of the photo stays in view. Watch the preview on the right while you adjust. The uploaded photo itself is not changed.
+        fields: *framing
       - name: order
         label: Position
         widget: number
@@ -298,14 +336,13 @@ collections:
         widget: string
         hint: Chosen for the visitor in the e-mail form. Must match one of the subjects in Site settings → Contact form exactly.
       - { name: image, label: Photo, widget: image }
-      - name: imageFocus
-        label: Photo focus (top to bottom)
-        widget: number
-        value_type: int
-        min: 0
-        max: 100
-        default: 50
-        hint: The photo is cropped to fit. 0 keeps the top in view, 50 the middle, 100 the bottom.
+      - name: imageFraming
+        label: Photo framing
+        widget: object
+        collapsed: true
+        required: false
+        hint: Zoom in and choose which part of the photo stays in view. Watch the preview on the right while you adjust. The uploaded photo itself is not changed.
+        fields: *framing
 
   - divider: true
 
@@ -449,6 +486,13 @@ collections:
             hint: Shown on its own while there are no products in Merch.
             fields:
               - { name: backgroundImage, label: Background photo, widget: image, required: false, hint: Fills the whole banner behind the text. A wide photo of at least 1600 px works best. }
+              - name: backgroundFraming
+                label: Background photo framing
+                widget: object
+                collapsed: true
+                required: false
+                hint: Zoom in and choose which part of the photo stays in view. Watch the preview on the right while you adjust. The uploaded photo itself is not changed.
+                fields: *framing
               - { name: title, label: Big title, widget: text, hint: Each line here is a line on the page. }
               - { name: tagline, label: Line under the title, widget: string }
               - { name: badge, label: '"Coming soon" band text', widget: string }
