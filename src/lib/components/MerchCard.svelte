@@ -23,7 +23,7 @@
 	</div>
 	<div class="meta">
 		<h2 class="card-title">{item.name}</h2>
-		{#if item.description}<p class="card-text">{item.description}</p>{/if}
+		{#if item.description}<p class="body-text">{item.description}</p>{/if}
 		<p class="price">{item.price}</p>
 	</div>
 	{#if href && item.status === 'available'}

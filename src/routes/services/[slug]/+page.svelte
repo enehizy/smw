@@ -20,7 +20,7 @@
 <section class="section">
 	<div class="service">
 		<div class="copy">
-			<p class="card-text">{service.description}</p>
+			<p class="body-text">{service.description}</p>
 			<button class="btn" type="button" onclick={() => (emailOpen = true)}>{service.buttonLabel}</button>
 			<nav class="others" aria-label="Other services">
 				{#each services.filter((s) => s.slug !== service.slug) as s (s.slug)}

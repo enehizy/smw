@@ -9,7 +9,7 @@
 	<div class="text">
 		{#if showDate}<time class="caption" datetime={item.date}>{formatDate(item.date)}</time>{/if}
 		<h3 class="card-title">{item.title}</h3>
-		<p class="card-text">{item.summary}</p>
+		<p class="body-text">{item.summary}</p>
 	</div>
 </a>
 

@@ -32,7 +32,7 @@
 		{/each}
 	</div>
 {:else}
-	<p class="empty card-text">{site.noVideosText}</p>
+	<p class="empty body-text">{site.noVideosText}</p>
 {/if}
 
 <Modal bind:open label={playing ? `Video: ${playing.title}` : 'Video'} width={960}>
