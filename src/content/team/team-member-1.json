@@ -2,5 +2,10 @@
   "name": "Kelechi C. Eshegbe",
   "role": "General Manager",
   "photo": "/images/team-1.webp",
+  "photoFraming": {
+    "zoom": 100,
+    "x": 50,
+    "y": 35
+  },
   "order": 2
 }
