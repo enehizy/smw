@@ -3,8 +3,11 @@
 	import PageHeading from '#lib/components/PageHeading.svelte';
 	import { contactPage, errorPage as copy, musicPage, newsPage, site, videosPage } from '#lib/content.ts';
 
-	const notFound = $derived(page.status === 404);
-	const title = $derived(notFound ? '404' : String(page.status));
+	// The CMS live preview shows this page as a 404 for a draft of the error texts.
+	let { previewStatus }: { previewStatus?: number } = $props();
+	const status = $derived(previewStatus ?? page.status);
+	const notFound = $derived(status === 404);
+	const title = $derived(notFound ? '404' : String(status));
 	const subtitle = $derived(notFound ? copy.notFoundSubtitle : copy.errorSubtitle);
 
 	const links = [

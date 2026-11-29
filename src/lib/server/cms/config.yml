@@ -314,7 +314,6 @@ collections:
     label: Pages
     icon: description
     description: Headings and text on each page of the site.
-    editor: { preview: false }
     files:
       - name: home
         label: Home page
@@ -493,7 +492,6 @@ collections:
     label: Site settings
     icon: settings
     description: Logo, contact details, social links, menu, forms and e-mails.
-    editor: { preview: false }
     files:
       - name: site
         label: General

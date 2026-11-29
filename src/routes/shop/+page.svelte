@@ -2,7 +2,7 @@
 	import MerchCard from '#lib/components/MerchCard.svelte';
 	import PageHeading from '#lib/components/PageHeading.svelte';
 	import SuccessState from '#lib/components/SuccessState.svelte';
-	import { lines, merch, shopBannerWithProducts, shopPage as shop, site } from '#lib/content.ts';
+	import { lines, merch, shopPage as shop, site } from '#lib/content.ts';
 
 	let email = $state('');
 	let error = $state('');
@@ -86,7 +86,7 @@
 		</div>
 	</section>
 
-	{#if shopBannerWithProducts}{@render launch()}{/if}
+	{#if shop.bannerWithProducts}{@render launch()}{/if}
 {:else}
 	<!-- No products yet: only the coming-soon banner. -->
 	{@render launch()}
