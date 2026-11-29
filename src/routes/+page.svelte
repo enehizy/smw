@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { artists, homePage as home, lines, news, releases, site } from '#lib/content.ts';
+	import { artists, frameStyle, homePage as home, lines, news, releases, site } from '#lib/content.ts';
 	import ReleaseGrid from '#lib/components/ReleaseGrid.svelte';
 	import NewsCard from '#lib/components/NewsCard.svelte';
 	import VideoGrid from '#lib/components/VideoGrid.svelte';
@@ -52,7 +52,7 @@
 			{#each artists as a, i (a.slug)}
 				<li aria-roledescription="slide" aria-label="{i + 1} of {artists.length}">
 					<a class="artist-card" href="/artists#{a.slug}" tabindex={i === index ? 0 : -1}>
-						<img src={a.banner} alt={a.name} loading="lazy" />
+						<img src={a.banner} alt={a.name} loading="lazy" style={frameStyle(a.bannerFraming)} />
 						<span class="artist-name">{a.name.toUpperCase()}</span>
 					</a>
 				</li>

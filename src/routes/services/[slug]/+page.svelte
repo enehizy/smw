@@ -2,7 +2,7 @@
 	import PageHeading from '#lib/components/PageHeading.svelte';
 	import Modal from '#lib/components/Modal.svelte';
 	import EmailForm from '#lib/components/EmailForm.svelte';
-	import { aboutPage, services, site } from '#lib/content.ts';
+	import { aboutPage, frameStyle, services, site } from '#lib/content.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -28,7 +28,9 @@
 				{/each}
 			</nav>
 		</div>
-		<img src={service.image} alt="" width="692" height="480" style:object-position="center {service.imageFocus}%" />
+		<div class="photo">
+			<img src={service.image} alt="" width="692" height="480" style={frameStyle(service.imageFraming)} />
+		</div>
 	</div>
 </section>
 
@@ -73,12 +75,18 @@
 		text-decoration: underline;
 	}
 
-	img {
-		width: 100%;
+	/* Clips a zoomed photo (Photo framing in the CMS). */
+	.photo {
+		overflow: hidden;
 		aspect-ratio: 692 / 480;
-		height: auto;
-		object-fit: cover;
 		border-radius: var(--radius);
+	}
+
+	img {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
 	}
 
 	@media (max-width: 900px) {
@@ -87,7 +95,7 @@
 			min-height: 0;
 		}
 
-		img {
+		.photo {
 			order: -1;
 		}
 

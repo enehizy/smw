@@ -1,6 +1,6 @@
 <script lang="ts">
 	import PageHeading from './PageHeading.svelte';
-	import { newsPage, type NewsItem } from '../content.ts';
+	import { frameStyle, newsPage, type NewsItem } from '../content.ts';
 
 	// Used by the article page and by the CMS live preview (/admin/preview/news).
 	let { article }: { article: NewsItem } = $props();
@@ -13,7 +13,9 @@
 <article class="section article">
 	<div class="back-row"><a class="back" href="/news">← {newsPage.backLabel}</a></div>
 
-	<img src={article.image} alt={article.title} width="440" height="440" />
+	<div class="photo">
+		<img src={article.image} alt={article.title} width="440" height="440" style={frameStyle(article.imageFraming)} />
+	</div>
 
 	<!-- Markdown from the CMS, written by trusted editors. -->
 	<div class="body">{@html article.html}</div>
@@ -52,10 +54,17 @@
 		text-decoration: underline;
 	}
 
-	img {
+	/* Clips a zoomed photo (Photo framing in the CMS). */
+	.photo {
 		width: min(100%, 440px);
-		height: auto;
 		aspect-ratio: 1;
+		overflow: hidden;
+	}
+
+	.photo img {
+		display: block;
+		width: 100%;
+		height: 100%;
 		object-fit: cover;
 	}
 

@@ -6,5 +6,9 @@
 	"buttonLabel": "Start collaborating",
 	"subject": "Brand Partnership",
 	"image": "/images/service-brand.webp",
-	"imageFocus": 50
+	"imageFraming": {
+		"zoom": 100,
+		"x": 50,
+		"y": 50
+	}
 }

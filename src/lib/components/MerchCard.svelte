@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { buyHref, type MerchItem } from '../content.ts';
+	import { buyHref, frameStyle, type MerchItem } from '../content.ts';
 
 	let {
 		item,
@@ -18,7 +18,7 @@
 
 <article class="merch" class:sold-out={item.status === 'sold-out'}>
 	<div class="photo">
-		<img src={item.image} alt={item.name} loading="lazy" width="400" height="400" />
+		<img src={item.image} alt={item.name} loading="lazy" width="400" height="400" style={frameStyle(item.imageFraming)} />
 		{#if badge}<span class="badge" class:soon={item.status === 'coming-soon'}>{badge}</span>{/if}
 	</div>
 	<div class="meta">
@@ -49,6 +49,8 @@
 
 	.photo {
 		position: relative;
+		overflow: hidden; /* clips a zoomed photo (Photo framing in the CMS) */
+		border-radius: var(--radius);
 	}
 
 	img {

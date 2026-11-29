@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { artists, artistsPage as page, releases, site } from '#lib/content.ts';
+	import { artists, artistsPage as page, frameStyle, releases, site } from '#lib/content.ts';
 	import PageHeading from '#lib/components/PageHeading.svelte';
 	import ReleaseGrid from '#lib/components/ReleaseGrid.svelte';
 	import VideoGrid from '#lib/components/VideoGrid.svelte';
@@ -17,7 +17,7 @@
 	<section class="profile-wrap" id={artist.slug} aria-label={artist.name}>
 		<div class="profile">
 			<div class="hero">
-				<img src={artist.portrait} alt={artist.name} width="500" height="760" />
+				<img src={artist.portrait} alt={artist.name} width="500" height="760" style={frameStyle(artist.portraitFraming)} />
 				<div class="name-bar">
 					<h2>{artist.name.toUpperCase()}</h2>
 					{#if artist.socials.length}

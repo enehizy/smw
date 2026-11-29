@@ -39,6 +39,7 @@ export type NewsItem = {
 	summary: string;
 	date: string;
 	image: string;
+	imageFraming: Framing;
 	/** Article body rendered from Markdown. Authored by trusted CMS editors only. */
 	html: string;
 	/** Optional button under the article (e.g. "Pre-Order"); shown only when both are set. */
@@ -46,6 +47,39 @@ export type NewsItem = {
 };
 
 type Raw = Record<string, unknown>;
+
+/**
+ * How a photo sits in its frame, set per photo in the CMS ("Photo framing"): zoom in percent
+ * (100 = as uploaded) and which point stays in view, 0–100 from the left and from the top.
+ * The uploaded file is never changed.
+ */
+export type Framing = { zoom: number; x: number; y: number };
+
+const between = (value: unknown, min: number, max: number, fallback: number) => {
+	const n = Number(value);
+	return value === undefined || value === null || value === '' || !Number.isFinite(n)
+		? fallback
+		: Math.min(max, Math.max(min, n));
+};
+
+function toFraming(value: unknown, fallback: Partial<Framing> = {}): Framing {
+	const f = (value && typeof value === 'object' ? value : {}) as Raw;
+	return {
+		zoom: between(f.zoom, 100, 300, fallback.zoom ?? 100),
+		x: between(f.x, 0, 100, fallback.x ?? 50),
+		y: between(f.y, 0, 100, fallback.y ?? 50)
+	};
+}
+
+/**
+ * Inline style for a framed <img> (object-fit: cover, inside a box that clips). None for the
+ * default framing, so untouched photos keep their stylesheet look.
+ */
+export function frameStyle({ zoom, x, y }: Framing): string | undefined {
+	if (zoom === 100 && x === 50 && y === 50) return undefined;
+	const point = `${x}% ${y}%`;
+	return `object-position: ${point}; transform-origin: ${point};${zoom === 100 ? '' : ` scale: ${zoom / 100};`}`;
+}
 
 function load(files: Record<string, unknown>) {
 	return Object.entries(files).map(([path, data]) => ({
@@ -191,6 +225,7 @@ export function toNewsItem(slug: string, data: Raw): NewsItem {
 		summary: text(data.summary),
 		date: text(data.date),
 		image: text(data.image) || '/images/logo.webp',
+		imageFraming: toFraming(data.imageFraming),
 		html: marked.parse(text(data.body), { async: false }),
 		cta:
 			text(data.ctaLabel) && linkUrl(data.ctaLink)
@@ -221,8 +256,10 @@ export type Artist = {
 	order: number;
 	/** Tall photo for the Artists page profile. */
 	portrait: string;
+	portraitFraming: Framing;
 	/** Wide photo for the home page slider (falls back to the portrait). */
 	banner: string;
+	bannerFraming: Framing;
 	socials: { name: string; icon: IconName; href: string }[];
 	/** Biography rendered from Markdown. Authored by trusted CMS editors only. */
 	html: string;
@@ -240,7 +277,10 @@ export const artists: Artist[] = itemList(
 			name: text(data.name),
 			order: Number(data.order) || 999,
 			portrait,
+			portraitFraming: toFraming(data.portraitFraming),
 			banner: text(data.banner) || portrait,
+			// An artist without a home page photo shows the portrait there, framed the same way.
+			bannerFraming: toFraming(text(data.banner) ? data.bannerFraming : data.portraitFraming),
 			socials: socialPlatforms
 				.map((p) => ({ name: p.label, icon: p.key as IconName, href: cleanUrl(raw[p.key]) }))
 				.filter((s) => s.href),
@@ -251,7 +291,7 @@ export const artists: Artist[] = itemList(
 	(a, b) => a.order - b.order || a.name.localeCompare(b.name)
 );
 
-export type TeamMember = { slug: string; name: string; role: string; photo: string; order: number };
+export type TeamMember = { slug: string; name: string; role: string; photo: string; photoFraming: Framing; order: number };
 
 /** Sorted by `order`; the first person is shown large on the About page. */
 export const team: TeamMember[] = itemList(
@@ -262,6 +302,7 @@ export const team: TeamMember[] = itemList(
 		name: text(data.name),
 		role: text(data.role),
 		photo: text(data.photo) || '/images/logo.webp',
+		photoFraming: toFraming(data.photoFraming),
 		order: Number(data.order) || 999
 	}),
 	(m) => m.name,
@@ -273,6 +314,7 @@ export type MerchItem = {
 	name: string;
 	price: string;
 	image: string;
+	imageFraming: Framing;
 	description: string;
 	/** Where "Buy now" goes (online store, WhatsApp, payment link or an on-site page); no button when empty. */
 	buyLink: string;
@@ -292,6 +334,7 @@ export const merch: MerchItem[] = itemList(
 		name: text(data.name),
 		price: text(data.price),
 		image: text(data.image),
+		imageFraming: toFraming(data.imageFraming),
 		description: text(data.description),
 		buyLink: linkUrl(data.buyLink),
 		status: merchStatuses.includes(text(data.status) as MerchStatus)
@@ -553,6 +596,8 @@ const shopKeys = [
 
 export const shopPage = fileContent('pages/shop', pageFiles, '/src/content/pages/shop.json', (data) => ({
 	...strings(data, shopKeys),
+	// The banner photo has always been shown a little above centre.
+	backgroundFraming: toFraming(data.backgroundFraming, { y: 38 }),
 	/** Show the big "coming soon" banner below the products (for teasing the next collection). */
 	bannerWithProducts: data.bannerWithProducts === true
 }));
@@ -600,8 +645,7 @@ export type Service = {
 	/** Preselected subject in the e-mail form; one of the contact-form subjects. */
 	subject: string;
 	image: string;
-	/** Vertical focus of the cropped photo, 0 (top) – 100 (bottom). */
-	imageFocus: number;
+	imageFraming: Framing;
 	order: number;
 };
 
@@ -613,7 +657,6 @@ export const services: Service[] = itemList(
 	import.meta.glob('/src/content/services/*.json', { eager: true, import: 'default' }),
 	(slug, data) => {
 		const icon = text(data.icon);
-		const focus = Number(data.imageFocus);
 		return {
 			slug,
 			title: text(data.title),
@@ -622,7 +665,8 @@ export const services: Service[] = itemList(
 			buttonLabel: text(data.buttonLabel),
 			subject: text(data.subject),
 			image: text(data.image),
-			imageFocus: Number.isFinite(focus) ? Math.min(100, Math.max(0, focus)) : 50,
+			// Older entries stored only a vertical "photo focus".
+			imageFraming: toFraming(data.imageFraming, { y: between(data.imageFocus, 0, 100, 50) }),
 			order: Number(data.order) || 999
 		};
 	},

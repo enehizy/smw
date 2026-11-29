@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { aboutPage as about, services, site, team } from '#lib/content.ts';
+	import { aboutPage as about, frameStyle, services, site, team } from '#lib/content.ts';
 	import PageHeading from '#lib/components/PageHeading.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 </script>
@@ -46,7 +46,7 @@
 		<div class="team">
 			{#each team as m, i (m.slug)}
 				<figure class="member" class:founder={i === 0}>
-					<img src={m.photo} alt={m.name} loading="lazy" />
+					<img src={m.photo} alt={m.name} loading="lazy" style={frameStyle(m.photoFraming)} />
 					<figcaption>
 						<span class="card-title">{m.name}</span>
 						<span class="card-text">{m.role}</span>

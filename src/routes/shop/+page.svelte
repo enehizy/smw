@@ -2,7 +2,7 @@
 	import MerchCard from '#lib/components/MerchCard.svelte';
 	import PageHeading from '#lib/components/PageHeading.svelte';
 	import SuccessState from '#lib/components/SuccessState.svelte';
-	import { lines, merch, shopPage as shop, site } from '#lib/content.ts';
+	import { frameStyle, lines, merch, shopPage as shop, site } from '#lib/content.ts';
 
 	let email = $state('');
 	let website = $state(''); // honeypot: hidden from people, filled in by bots
@@ -50,7 +50,7 @@
 	<!-- Figma (Prototype → SHOP): full-bleed photo, outlined title, translucent "coming soon" band, light sign-up card. -->
 	<section class="launch" class:photo={shop.backgroundImage}>
 		{#if shop.backgroundImage}
-			<img class="bg" src={shop.backgroundImage} alt="" />
+			<img class="bg" src={shop.backgroundImage} alt="" style={frameStyle(shop.backgroundFraming)} />
 		{/if}
 
 		<div class="announce">

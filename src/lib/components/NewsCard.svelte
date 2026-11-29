@@ -1,11 +1,11 @@
 <script lang="ts">
-	import { formatDate, type NewsItem } from '../content.ts';
+	import { formatDate, frameStyle, type NewsItem } from '../content.ts';
 
 	let { item, showDate = false }: { item: NewsItem; showDate?: boolean } = $props();
 </script>
 
 <a class="news-card" href="/news/{item.slug}">
-	<img src={item.image} alt="" width="65" height="65" loading="lazy" />
+	<span class="thumb"><img src={item.image} alt="" width="65" height="65" loading="lazy" style={frameStyle(item.imageFraming)} /></span>
 	<div class="text">
 		{#if showDate}<time class="caption" datetime={item.date}>{formatDate(item.date)}</time>{/if}
 		<h3 class="card-title">{item.title}</h3>
@@ -36,12 +36,20 @@
 		color: var(--red-text);
 	}
 
-	img {
+	/* Clips a zoomed photo (Photo framing in the CMS). */
+	.thumb {
 		width: 65px;
 		height: 65px;
 		flex: none;
+		overflow: hidden;
 		border: 1px solid var(--line);
 		border-radius: 5px;
+	}
+
+	.thumb img {
+		display: block;
+		width: 100%;
+		height: 100%;
 		object-fit: cover;
 	}
 
