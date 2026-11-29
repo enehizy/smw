@@ -3,18 +3,25 @@
 	import Header from '#lib/components/Header.svelte';
 	import Footer from '#lib/components/Footer.svelte';
 	import BackToTop from '#lib/components/BackToTop.svelte';
+	import { page } from '$app/state';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
+	// The CMS live preview (/admin/preview/…) draws its own header and footer from the draft.
+	const bare = $derived(page.url.pathname.startsWith('/admin/preview/'));
 </script>
 
-<a class="skip-link" href="#main">Skip to content</a>
-<Header />
-<main id="main" tabindex="-1">
+{#if bare}
 	{@render children()}
-</main>
-<Footer />
-<BackToTop />
+{:else}
+	<a class="skip-link" href="#main">Skip to content</a>
+	<Header />
+	<main id="main" tabindex="-1">
+		{@render children()}
+	</main>
+	<Footer />
+	<BackToTop />
+{/if}
 
 <style>
 	.skip-link {

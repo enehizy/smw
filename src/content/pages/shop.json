@@ -1,21 +1,31 @@
 {
-	"title": "LOVE\nWORLD",
-	"tagline": "merch collection",
-	"badge": "COMING SOON!",
-	"description": "The LOVE WORLD merch collection is coming soon.",
-	"notifyText": "The LOVE WORLD merch collection is on its way.",
-	"notifyHeading": "Get notified when we launch",
-	"emailPlaceholder": "Your e-mail address",
-	"buttonLabel": "Submit",
-	"successTitle": "Thank You!",
-	"successMessage": "We will keep you updated.",
-	"backgroundImage": "/images/shop-love-world.jpg",
-	"storeTitle": "Shop",
-	"storeSubtitle": "The official LOVE WORLD merch collection",
-	"buyLabel": "Buy now",
-	"soldOutLabel": "Sold out",
-	"whatsappNumber": "+234 816 538 4609",
-	"orderMessage": "Hi, I'd like to order: {product} ({price})",
-	"comingSoonLabel": "Coming soon",
-	"bannerWithProducts": false
+	"banner": {
+		"backgroundImage": "/images/shop-love-world.jpg",
+		"title": "LOVE\nWORLD",
+		"tagline": "merch collection",
+		"badge": "COMING SOON!"
+	},
+	"signup": {
+		"notifyText": "The LOVE WORLD merch collection is on its way.",
+		"notifyHeading": "Get notified when we launch",
+		"emailPlaceholder": "Your e-mail address",
+		"buttonLabel": "Submit",
+		"successTitle": "Thank You!",
+		"successMessage": "We will keep you updated."
+	},
+	"store": {
+		"storeTitle": "Shop",
+		"storeSubtitle": "The official LOVE WORLD merch collection",
+		"buyLabel": "Buy now",
+		"soldOutLabel": "Sold out",
+		"comingSoonLabel": "Coming soon",
+		"bannerWithProducts": false
+	},
+	"whatsapp": {
+		"whatsappNumber": "+234 816 538 4609",
+		"orderMessage": "Hi, I'd like to order: {product} ({price})"
+	},
+	"advanced": {
+		"description": "The LOVE WORLD merch collection is coming soon."
+	}
 }

@@ -22,14 +22,18 @@
 		}
 	],
 	"otherLabel": "Others",
-	"emailFormTitle": "Send an E-mail",
-	"callCardTitle": "Give us a call",
-	"successTitle": "E-mail Sent!",
-	"successMessage": "We will respond to you shortly.",
-	"namePlaceholder": "Full name",
-	"emailPlaceholder": "E-mail address",
-	"subjectPlaceholder": "Subject",
-	"customSubjectPlaceholder": "Type your subject",
-	"messagePlaceholder": "Type your message",
-	"sendLabel": "Send"
+	"formText": {
+		"emailFormTitle": "Send an E-mail",
+		"callCardTitle": "Give us a call",
+		"sendLabel": "Send",
+		"successTitle": "E-mail Sent!",
+		"successMessage": "We will respond to you shortly."
+	},
+	"advanced": {
+		"namePlaceholder": "Full name",
+		"emailPlaceholder": "E-mail address",
+		"subjectPlaceholder": "Subject",
+		"customSubjectPlaceholder": "Type your subject",
+		"messagePlaceholder": "Type your message"
+	}
 }

@@ -56,6 +56,49 @@ function load(files: Record<string, unknown>) {
 
 const text = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
 
+// ---------------------------------------------------------------------------
+// Live preview. The CMS preview panel shows /admin/preview, which hands the unsaved entry to
+// applyPreview(). Each collection and page/settings file below registers how to rebuild itself
+// from one draft; the exported arrays and objects are updated in place, so the site's own pages
+// and components show the draft when they are drawn again. Only ever called in that preview page.
+// ---------------------------------------------------------------------------
+
+type Previewer = (slug: string, data: Raw) => void;
+const previewers = new Map<string, Previewer>();
+
+/** Swap in a draft. `key` is the CMS collection name, or "collection/file" for page/settings files. */
+export function applyPreview(key: string, slug: string, data: Raw): boolean {
+	const apply = previewers.get(key);
+	apply?.(slug, data);
+	return !!apply;
+}
+
+/**
+ * A folder collection (one JSON file per item) as a sorted list. Items failing `keep` (e.g. no
+ * title yet) are left out, except the draft being previewed, so editors see it while they type.
+ */
+function itemList<T extends { slug: string }>(
+	key: string,
+	files: Record<string, unknown>,
+	build: (slug: string, data: Raw) => T,
+	keep: (item: T) => unknown,
+	sort: (a: T, b: T) => number
+): T[] {
+	const sources = load(files);
+	const items: T[] = [];
+	const refresh = (draft?: { slug: string; data: Raw }) => {
+		const all = draft ? [...sources.filter((s) => s.slug !== draft.slug), draft] : sources;
+		const next = all
+			.map(({ slug, data }) => build(slug, data))
+			.filter((item) => item.slug === draft?.slug || keep(item))
+			.sort(sort);
+		items.splice(0, items.length, ...next);
+	};
+	refresh();
+	previewers.set(key, (slug, data) => refresh({ slug, data }));
+	return items;
+}
+
 const TRACKING_PARAMS = /^(utm_\w+|fbclid|gclid|igshid|si)$/;
 
 /** Strips social-media tracking parameters (utm_*, fbclid, si…) that come with copied links. */
@@ -98,10 +141,10 @@ export function youtubeId(url: string): string | null {
 	}
 }
 
-export const releases: Release[] = load(
-	import.meta.glob('/src/content/releases/*.json', { eager: true, import: 'default' })
-)
-	.map(({ slug, data }) => {
+export const releases: Release[] = itemList<Release>(
+	'releases',
+	import.meta.glob('/src/content/releases/*.json', { eager: true, import: 'default' }),
+	(slug, data) => {
 		const rawLinks = (data.links ?? {}) as Raw;
 		const links: Release['links'] = {};
 		for (const { key } of platforms) {
@@ -117,14 +160,15 @@ export const releases: Release[] = load(
 			link: cleanUrl(data.link),
 			links
 		};
-	})
-	.filter((r) => r.title && r.cover)
-	.sort(byDateDesc);
+	},
+	(r) => r.title && r.cover,
+	byDateDesc
+);
 
-export const videos: Video[] = load(
-	import.meta.glob('/src/content/videos/*.json', { eager: true, import: 'default' })
-)
-	.map(({ slug, data }) => {
+export const videos: Video[] = itemList<Video>(
+	'videos',
+	import.meta.glob('/src/content/videos/*.json', { eager: true, import: 'default' }),
+	(slug, data) => {
 		const youtube = text(data.youtube);
 		return {
 			slug,
@@ -134,14 +178,14 @@ export const videos: Video[] = load(
 			youtubeId: youtubeId(youtube),
 			date: text(data.date)
 		};
-	})
-	.filter((v) => v.title && v.youtubeId)
-	.sort(byDateDesc);
+	},
+	(v) => v.title && v.youtubeId,
+	byDateDesc
+);
 
-export const news: NewsItem[] = load(
-	import.meta.glob('/src/content/news/*.json', { eager: true, import: 'default' })
-)
-	.map(({ slug, data }) => ({
+/** One news JSON file (or a CMS draft, for the live preview) as an article. */
+export function toNewsItem(slug: string, data: Raw): NewsItem {
+	return {
 		slug,
 		title: text(data.title),
 		summary: text(data.summary),
@@ -152,9 +196,16 @@ export const news: NewsItem[] = load(
 			text(data.ctaLabel) && linkUrl(data.ctaLink)
 				? { label: text(data.ctaLabel), href: linkUrl(data.ctaLink) }
 				: null
-	}))
-	.filter((n) => n.title && n.date)
-	.sort(byDateDesc);
+	};
+}
+
+export const news: NewsItem[] = itemList(
+	'news',
+	import.meta.glob('/src/content/news/*.json', { eager: true, import: 'default' }),
+	toNewsItem,
+	(n) => n.title && n.date,
+	byDateDesc
+);
 
 const socialPlatforms = [
 	{ key: 'instagram', label: 'Instagram' },
@@ -178,10 +229,10 @@ export type Artist = {
 };
 
 /** Sorted by `order`; every artist appears on the Artists page and in the home slider. */
-export const artists: Artist[] = load(
-	import.meta.glob('/src/content/artists/*.json', { eager: true, import: 'default' })
-)
-	.map(({ slug, data }) => {
+export const artists: Artist[] = itemList(
+	'artists',
+	import.meta.glob('/src/content/artists/*.json', { eager: true, import: 'default' }),
+	(slug, data) => {
 		const raw = (data.socials ?? {}) as Raw;
 		const portrait = text(data.portrait);
 		return {
@@ -195,25 +246,27 @@ export const artists: Artist[] = load(
 				.filter((s) => s.href),
 			html: marked.parse(text(data.bio), { async: false })
 		};
-	})
-	.filter((a) => a.name && a.portrait)
-	.sort((a, b) => a.order - b.order || a.name.localeCompare(b.name));
+	},
+	(a) => a.name && a.portrait,
+	(a, b) => a.order - b.order || a.name.localeCompare(b.name)
+);
 
 export type TeamMember = { slug: string; name: string; role: string; photo: string; order: number };
 
 /** Sorted by `order`; the first person is shown large on the About page. */
-export const team: TeamMember[] = load(
-	import.meta.glob('/src/content/team/*.json', { eager: true, import: 'default' })
-)
-	.map(({ slug, data }) => ({
+export const team: TeamMember[] = itemList(
+	'team',
+	import.meta.glob('/src/content/team/*.json', { eager: true, import: 'default' }),
+	(slug, data) => ({
 		slug,
 		name: text(data.name),
 		role: text(data.role),
 		photo: text(data.photo) || '/images/logo.webp',
 		order: Number(data.order) || 999
-	}))
-	.filter((m) => m.name)
-	.sort((a, b) => a.order - b.order || a.name.localeCompare(b.name));
+	}),
+	(m) => m.name,
+	(a, b) => a.order - b.order || a.name.localeCompare(b.name)
+);
 
 export type MerchItem = {
 	slug: string;
@@ -231,10 +284,10 @@ export type MerchStatus = 'available' | 'coming-soon' | 'sold-out';
 const merchStatuses: readonly MerchStatus[] = ['available', 'coming-soon', 'sold-out'];
 
 /** Sorted by `order`. While this is empty the Shop page shows the "coming soon" sign-up instead. */
-export const merch: MerchItem[] = load(
-	import.meta.glob('/src/content/merch/*.json', { eager: true, import: 'default' })
-)
-	.map(({ slug, data }) => ({
+export const merch: MerchItem[] = itemList(
+	'merch',
+	import.meta.glob('/src/content/merch/*.json', { eager: true, import: 'default' }),
+	(slug, data) => ({
 		slug,
 		name: text(data.name),
 		price: text(data.price),
@@ -247,9 +300,10 @@ export const merch: MerchItem[] = load(
 				? 'sold-out'
 				: 'available',
 		order: Number(data.order) || 999
-	}))
-	.filter((m) => m.name && m.image)
-	.sort((a, b) => a.order - b.order || a.name.localeCompare(b.name));
+	}),
+	(m) => m.name && m.image,
+	(a, b) => a.order - b.order || a.name.localeCompare(b.name)
+);
 
 export function formatDate(iso: string) {
 	const d = new Date(iso.slice(0, 10) + 'T00:00:00');
@@ -265,20 +319,6 @@ export type MusicPage = {
 	videosHeading: string;
 };
 
-/** Text for the combined Music + Videos page (/music), edited under "Pages" in the CMS. */
-export const musicPage: MusicPage = (() => {
-	const data = ((
-		import.meta.glob('/src/content/pages/music.json', { eager: true, import: 'default' }) as Record<string, unknown>
-	)['/src/content/pages/music.json'] ?? {}) as Raw;
-	return {
-		title: text(data.title) || 'Music',
-		subtitle: text(data.subtitle),
-		description: text(data.description) || 'Releases and videos from the Slesh Music Worldwide catalogue.',
-		musicHeading: text(data.musicHeading) || 'Music',
-		videosHeading: text(data.videosHeading) || 'Videos'
-	};
-})();
-
 // ---------------------------------------------------------------------------
 // Site settings and page copy. Everything visitors read is edited in the CMS
 // ("Site settings" and "Pages"); these loaders only shape the JSON for the pages.
@@ -287,8 +327,41 @@ export const musicPage: MusicPage = (() => {
 const settingFiles = import.meta.glob('/src/content/settings/*.json', { eager: true, import: 'default' });
 const pageFiles = import.meta.glob('/src/content/pages/*.json', { eager: true, import: 'default' });
 
-const raw = (files: Record<string, unknown>, dir: string, name: string) =>
-	(files[`/src/content/${dir}/${name}.json`] ?? {}) as Raw;
+const isGroup = (v: unknown): v is Raw => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/**
+ * A page/settings file with its CMS sections ("Top of the page", "Advanced"…) lifted to the top
+ * level, so fields are read by their own name whichever section they sit in. The `menu` object
+ * stays nested because its keys (home, about…) are read as a set. Top-level keys win on a clash.
+ */
+function flatten(data: Raw): Raw {
+	const flat: Raw = {};
+	for (const [key, value] of Object.entries(data)) {
+		if (key !== 'menu' && isGroup(value)) {
+			for (const [k, v] of Object.entries(value)) if (!(k in data)) flat[k] = v;
+		}
+	}
+	return { ...flat, ...data };
+}
+
+/**
+ * One page/settings file, shaped by `build`. `key` is its CMS name ("pages/home"); a draft
+ * previewed under that key is shaped the same way and copied into the returned object.
+ */
+function fileContent<T extends object>(
+	key: string,
+	files: Record<string, unknown>,
+	path: string,
+	build: (data: Raw) => T,
+	afterPreview?: () => void
+): T {
+	const value = build(flatten((files[path] ?? {}) as Raw));
+	previewers.set(key, (_slug, data) => {
+		Object.assign(value, build(flatten(data)));
+		afterPreview?.();
+	});
+	return value;
+}
 
 /** Every string field of a page/settings file, trimmed ("" when missing). */
 function strings<K extends string>(data: Raw, keys: readonly K[]): Record<K, string> {
@@ -302,62 +375,114 @@ export const lines = (value: string) => value.split(/\r?\n/).filter((l) => l.tri
 
 export type SocialLink = { name: string; icon: IconName; href: string };
 
-const siteRaw = raw(settingFiles, 'settings', 'site');
-export const site = {
-	...strings(siteRaw, ['name', 'logo', 'address', 'copyright', 'shopBadge', 'allPlatformsLabel', 'noVideosText'] as const),
-	menu: strings((siteRaw.menu ?? {}) as Raw, ['home', 'about', 'artists', 'news', 'contact', 'shop', 'title'] as const),
-	phones: list(siteRaw.phones).map(text).filter(Boolean),
-	socials: list(siteRaw.socials)
-		.map((s) => {
-			const key = text((s as Raw).platform);
-			const platform = socialPlatforms.find((p) => p.key === key);
-			const href = cleanUrl((s as Raw).url);
-			return platform && href ? ({ name: platform.label as string, icon: platform.key as IconName, href } as SocialLink) : null;
-		})
-		.filter((s): s is SocialLink => s !== null)
-};
+const page = <K extends string>(name: string, keys: readonly K[]) =>
+	fileContent(`pages/${name}`, pageFiles, `/src/content/pages/${name}.json`, (data) => strings(data, keys));
+
+/** Text for the combined Music + Videos page (/music), edited under "Pages" in the CMS. */
+export const musicPage: MusicPage = fileContent(
+	'pages/music',
+	pageFiles,
+	'/src/content/pages/music.json',
+	(data) => ({
+		title: text(data.title) || 'Music',
+		subtitle: text(data.subtitle),
+		description: text(data.description) || 'Releases and videos from the Slesh Music Worldwide catalogue.',
+		musicHeading: text(data.musicHeading) || 'Music',
+		videosHeading: text(data.videosHeading) || 'Videos'
+	})
+);
 
 /** Main menu: fixed pages, labels from Site settings → General → Menu. */
-export const nav = [
-	{ label: site.menu.home, href: '/' },
-	{ label: site.menu.about, href: '/about' },
-	{ label: site.menu.artists, href: '/artists' },
-	{ label: site.menu.news, href: '/news' },
-	{ label: site.menu.contact, href: '/contact' }
-];
+export const nav: { label: string; href: string }[] = [];
 
-const formRaw = raw(settingFiles, 'settings', 'contact-form');
-export const contactForm = {
-	...strings(formRaw, [
-		'otherLabel',
-		'emailFormTitle',
-		'callCardTitle',
-		'successTitle',
-		'successMessage',
-		'namePlaceholder',
-		'emailPlaceholder',
-		'subjectPlaceholder',
-		'customSubjectPlaceholder',
-		'messagePlaceholder',
-		'sendLabel'
-	] as const),
-	subjects: list(formRaw.subjects)
-		.map((s) => ({ name: text((s as Raw).name), emailTitle: text((s as Raw).emailTitle) }))
-		.filter((s) => s.name)
-};
+export const site = fileContent(
+	'settings/site',
+	settingFiles,
+	'/src/content/settings/site.json',
+	(data) => ({
+		...strings(data, ['name', 'logo', 'address', 'copyright', 'allPlatformsLabel', 'noVideosText'] as const),
+		/** Tag on the Shop link; edited with the menu labels (older files keep it at the top level). */
+		shopBadge: text(((data.menu ?? {}) as Raw).shopBadge ?? data.shopBadge),
+		menu: strings((data.menu ?? {}) as Raw, ['home', 'about', 'artists', 'news', 'contact', 'shop', 'title'] as const),
+		phones: list(data.phones).map(text).filter(Boolean),
+		socials: list(data.socials)
+			.map((s) => {
+				const key = text((s as Raw).platform);
+				const platform = socialPlatforms.find((p) => p.key === key);
+				const href = cleanUrl((s as Raw).url);
+				return platform && href ? ({ name: platform.label as string, icon: platform.key as IconName, href } as SocialLink) : null;
+			})
+			.filter((s): s is SocialLink => s !== null)
+	}),
+	() => buildNav()
+);
+
+function buildNav() {
+	nav.splice(
+		0,
+		nav.length,
+		{ label: site.menu.home, href: '/' },
+		{ label: site.menu.about, href: '/about' },
+		{ label: site.menu.artists, href: '/artists' },
+		{ label: site.menu.news, href: '/news' },
+		{ label: site.menu.contact, href: '/contact' }
+	);
+}
+buildNav();
+
 /** Options in the Subject dropdown: the CMS subjects, then the free-text "other" option. */
-export const subjectOptions = [...contactForm.subjects.map((s) => s.name), contactForm.otherLabel].filter(Boolean);
+export const subjectOptions: string[] = [];
 
-export const emailCopy = strings(raw(settingFiles, 'settings', 'emails'), [
+export const contactForm = fileContent(
+	'settings/contact-form',
+	settingFiles,
+	'/src/content/settings/contact-form.json',
+	(data) => ({
+		...strings(data, [
+			'otherLabel',
+			'emailFormTitle',
+			'callCardTitle',
+			'successTitle',
+			'successMessage',
+			'namePlaceholder',
+			'emailPlaceholder',
+			'subjectPlaceholder',
+			'customSubjectPlaceholder',
+			'messagePlaceholder',
+			'sendLabel'
+		] as const),
+		subjects: list(data.subjects)
+			.map((s) => ({ name: text((s as Raw).name), emailTitle: text((s as Raw).emailTitle) }))
+			.filter((s) => s.name)
+	}),
+	() => buildSubjects()
+);
+
+function buildSubjects() {
+	const next = [...contactForm.subjects.map((s) => s.name), contactForm.otherLabel].filter(Boolean);
+	subjectOptions.splice(0, subjectOptions.length, ...next);
+}
+buildSubjects();
+
+const emailKeys = [
 	'autoReplySubject',
 	'autoReplyHeading',
 	'autoReplySubheading',
 	'autoReplyText',
 	'autoReplyButtonLabel',
 	'autoReplyButtonLink'
-] as const);
+] as const;
+export type EmailCopy = Record<(typeof emailKeys)[number], string>;
 
-const page = <K extends string>(name: string, keys: readonly K[]) => strings(raw(pageFiles, 'pages', name), keys);
+/** Auto-reply e-mail text from a settings/emails file (or a CMS draft of it, for the preview). */
+export const toEmailCopy = (data: Raw): EmailCopy => strings(flatten(data), emailKeys);
+
+export const emailCopy: EmailCopy = fileContent(
+	'settings/emails',
+	settingFiles,
+	'/src/content/settings/emails.json',
+	(data) => strings(data, emailKeys)
+);
 
 export const homePage = page('home', [
 	'metaTitle',
@@ -404,7 +529,8 @@ export const contactPage = page('contact', [
 	'callOptionTitle',
 	'visitOptionTitle'
 ] as const);
-export const shopPage = page('shop', [
+
+const shopKeys = [
 	'backgroundImage',
 	'title',
 	'tagline',
@@ -423,10 +549,13 @@ export const shopPage = page('shop', [
 	'comingSoonLabel',
 	'whatsappNumber',
 	'orderMessage'
-] as const);
+] as const;
 
-/** Show the big "coming soon" banner below the products (for teasing the next collection). */
-export const shopBannerWithProducts = raw(pageFiles, 'pages', 'shop').bannerWithProducts === true;
+export const shopPage = fileContent('pages/shop', pageFiles, '/src/content/pages/shop.json', (data) => ({
+	...strings(data, shopKeys),
+	/** Show the big "coming soon" banner below the products (for teasing the next collection). */
+	bannerWithProducts: data.bannerWithProducts === true
+}));
 
 /**
  * Where a product's Buy button goes: its own Buy link when set, otherwise a WhatsApp chat with the
@@ -444,15 +573,23 @@ export function buyHref(item: MerchItem): string {
 		.trim();
 	return `https://wa.me/${number}?text=${encodeURIComponent(message)}`;
 }
-export const errorPage = page('errors', [
-	'notFoundSubtitle',
-	'notFoundText',
-	'errorSubtitle',
-	'errorText',
-	'homeButtonLabel',
-	'musicButtonLabel',
-	'linksHeading'
-] as const);
+
+/** Error page text; edited under Site settings in the CMS, stored with the pages. */
+export const errorPage = fileContent(
+	'settings/errors',
+	pageFiles,
+	'/src/content/pages/errors.json',
+	(data) =>
+		strings(data, [
+			'notFoundSubtitle',
+			'notFoundText',
+			'errorSubtitle',
+			'errorText',
+			'homeButtonLabel',
+			'musicButtonLabel',
+			'linksHeading'
+		] as const)
+);
 
 export type Service = {
 	slug: string;
@@ -471,10 +608,10 @@ export type Service = {
 const serviceIcons = ['svc-brand', 'svc-shows', 'svc-licensing'] as const;
 
 /** Sorted by `order`; shown on the About page and as /services/<slug>. */
-export const services: Service[] = load(
-	import.meta.glob('/src/content/services/*.json', { eager: true, import: 'default' })
-)
-	.map(({ slug, data }) => {
+export const services: Service[] = itemList(
+	'services',
+	import.meta.glob('/src/content/services/*.json', { eager: true, import: 'default' }),
+	(slug, data) => {
 		const icon = text(data.icon);
 		const focus = Number(data.imageFocus);
 		return {
@@ -488,6 +625,7 @@ export const services: Service[] = load(
 			imageFocus: Number.isFinite(focus) ? Math.min(100, Math.max(0, focus)) : 50,
 			order: Number(data.order) || 999
 		};
-	})
-	.filter((s) => s.title)
-	.sort((a, b) => a.order - b.order || a.title.localeCompare(b.title));
+	},
+	(s) => s.title,
+	(a, b) => a.order - b.order || a.title.localeCompare(b.title)
+);

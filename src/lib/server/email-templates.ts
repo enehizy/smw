@@ -1,6 +1,6 @@
 // Branded HTML e-mails for the contact form. E-mail clients ignore <style> blocks and modern CSS
 // unevenly, so everything here is table layout with inline styles and web-safe font fallbacks.
-import { contactForm, emailCopy, site } from '#lib/content.ts';
+import { contactForm, emailCopy, site, type EmailCopy } from '#lib/content.ts';
 import logoDataUrl from '../../../static/images/email/logo.png?inline';
 
 const RED = '#b71c2c';
@@ -15,6 +15,15 @@ const BODY_FONT = "Inter, 'Segoe UI', Arial, sans-serif";
 
 /** `subject` is what the visitor picked; `custom` is their own subject line when they picked the "other" option. */
 export type Enquiry = { name: string; email: string; subject: string; custom?: string; message: string };
+
+/** Example visitor message for e-mail previews. */
+export const sampleEnquiry: Enquiry = {
+	name: 'Ada Okafor',
+	email: 'ada@example.com',
+	subject: 'Show and Performance',
+	message:
+		'Hello SMW team,\n\nWe would love to book Big Slesh for our end-of-year concert in Lagos on 20 December.\nPlease let us know availability and rates.\n\nThanks!'
+};
 
 /**
  * The logo travels inside the e-mail as an inline attachment (referenced as cid:smw-logo), so it shows
@@ -144,11 +153,13 @@ export function enquiryEmail(e: Enquiry, origin: string, logo: LogoMode = 'cid')
 /** CMS link: on-site paths become absolute, so they work from a mail app. */
 const absolute = (href: string, origin: string) => (href.startsWith('/') ? origin + href : href);
 
-/** Sent to the visitor to confirm their message arrived. Wording comes from Site settings → E-mails. */
-export function autoReplyEmail(e: Enquiry, origin: string, logo: LogoMode = 'cid') {
+/**
+ * Sent to the visitor to confirm their message arrived. Wording comes from Site settings →
+ * Auto-reply e-mail; the CMS live preview passes its unsaved draft as `c`.
+ */
+export function autoReplyEmail(e: Enquiry, origin: string, logo: LogoMode = 'cid', c: EmailCopy = emailCopy) {
 	const first = e.name.split(' ')[0];
 	const fill = (value: string) => value.replace(/\{name\}/g, first);
-	const c = emailCopy;
 	const subjectLine = e.custom || e.subject;
 	const button =
 		c.autoReplyButtonLabel && c.autoReplyButtonLink

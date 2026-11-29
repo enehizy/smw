@@ -1,11 +1,10 @@
 <script lang="ts">
-	import PageHeading from '#lib/components/PageHeading.svelte';
-	import { newsPage, site } from '#lib/content.ts';
+	import NewsArticle from '#lib/components/NewsArticle.svelte';
+	import { site } from '#lib/content.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 	const article = $derived(data.article);
-	const external = $derived(/^https?:\/\//.test(article.cta?.href ?? ''));
 </script>
 
 <svelte:head>
@@ -13,104 +12,4 @@
 	<meta name="description" content={article.summary} />
 </svelte:head>
 
-<PageHeading title={newsPage.title} subtitle={article.title} />
-
-<!-- Figma: large centred image, centred copy, optional action button. -->
-<article class="section article">
-	<div class="back-row"><a class="back" href="/news">← {newsPage.backLabel}</a></div>
-
-	<img src={article.image} alt={article.title} width="440" height="440" />
-
-	<!-- Markdown from the CMS, written by trusted editors. -->
-	<div class="body">{@html article.html}</div>
-
-	{#if article.cta}
-		<a
-			class="btn"
-			href={article.cta.href}
-			target={external ? '_blank' : undefined}
-			rel={external ? 'noopener noreferrer' : undefined}>{article.cta.label}</a
-		>
-	{/if}
-</article>
-
-<style>
-	.article {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: 40px;
-	}
-
-	/* Full content width (via .section > *), so the link lines up with the page's left edge. */
-	.back-row {
-		width: 100%; /* auto side margins would otherwise shrink it to the link's width */
-	}
-
-	.back {
-		font-family: var(--font-heading);
-		font-weight: 500;
-		font-size: 16px;
-		color: var(--red-text);
-	}
-
-	.back:hover {
-		text-decoration: underline;
-	}
-
-	img {
-		width: min(100%, 440px);
-		height: auto;
-		aspect-ratio: 1;
-		object-fit: cover;
-	}
-
-	.body {
-		max-width: 720px;
-		text-align: center;
-		color: var(--ink);
-	}
-
-	.body :global(:where(p, ul, ol, blockquote, h2, h3, figure)) {
-		margin: 0 0 20px;
-	}
-
-	.body :global(:last-child) {
-		margin-bottom: 0;
-	}
-
-	.body :global(:where(ul, ol)) {
-		display: inline-block;
-		text-align: left;
-	}
-
-	.body :global(h2),
-	.body :global(h3) {
-		font-family: var(--font-heading);
-		font-weight: 600;
-		font-size: 24px;
-		line-height: 32px;
-		margin-top: 32px;
-	}
-
-	.body :global(a) {
-		color: var(--red-text);
-		text-decoration: underline;
-	}
-
-	.body :global(img) {
-		height: auto;
-		border-radius: var(--radius);
-	}
-
-	.body :global(blockquote) {
-		color: var(--muted);
-		font-style: italic;
-	}
-
-	@media (max-width: 600px) {
-		.article {
-			gap: 32px;
-		}
-	}
-</style>
+<NewsArticle {article} />
