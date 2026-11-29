@@ -3,7 +3,7 @@
 	// unsaved entry here on every change (see `previewScript` in src/routes/admin/+server.ts).
 	// applyPreview() swaps the draft into the site's content, and the real page is drawn again,
 	// header and footer included, so the preview matches the live site.
-	import { onMount, type Component } from 'svelte';
+	import { onMount, tick, type Component } from 'svelte';
 	import Header from '#lib/components/Header.svelte';
 	import Footer from '#lib/components/Footer.svelte';
 	import NewsArticle from '#lib/components/NewsArticle.svelte';
@@ -19,6 +19,7 @@
 	import ContactPage from '../../../contact/+page.svelte';
 	import ShopPage from '../../../shop/+page.svelte';
 	import ServicePage from '../../../services/[slug]/+page.svelte';
+	import { changedField, locate, reveal } from './locate.ts';
 	import type { PreviewKey } from './views.ts';
 	import type { PageProps } from './$types';
 
@@ -62,6 +63,17 @@
 		}, 250);
 	}
 
+	// Follow along: after an edit, scroll to where the changed field shows on the page.
+	let previous: Record<string, unknown> | null = null;
+	async function follow(draft: Record<string, unknown>) {
+		const change = previous && changedField(previous, draft);
+		previous = draft;
+		if (!change) return;
+		await tick();
+		const target = locate(change);
+		if (target) reveal(target);
+	}
+
 	onMount(() => {
 		const onMessage = (e: MessageEvent) => {
 			if (e.origin !== location.origin || e.data?.type !== 'smw-preview') return;
@@ -70,6 +82,7 @@
 			if (data.key === 'settings/emails') return previewEmail(draft);
 			applyPreview(data.key, slug, draft);
 			version += 1;
+			follow(draft);
 		};
 		// Links and forms would leave the draft behind; keep them inert.
 		const block = (e: Event) => {
