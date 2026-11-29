@@ -1,57 +1,90 @@
-# sv
+# Slesh Music Worldwide
 
-Everything you need to build a Svelte project, powered by [`sv`](https://github.com/sveltejs/cli).
+Website for Slesh Music Worldwide (SMW), a record label and entertainment company: artists, music, videos, news, services, a merch shop and contact forms. Built with SvelteKit (Svelte 5). All content is edited in a content manager at `/admin` ([Sveltia CMS](https://github.com/sveltia/sveltia-cms)), which saves changes to this repository.
 
-## Creating a project
+## Getting started
 
-If you're seeing this, you've probably already done this step. Congrats!
-
-```sh
-# create a new project
-npx sv create my-app
-```
-
-To recreate this project with the same configuration:
+Requires Node.js 22.12 or newer.
 
 ```sh
-# recreate this project
-npx sv@1.7.0 create --template minimal --types ts --install npm smw
+npm install
+cp .env.example .env   # then fill in the values (see below)
+npm run dev            # http://localhost:5173
 ```
 
-## Adding features
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Development server with hot reload |
+| `npm run build` | Production build |
+| `npm run preview` | Serve the production build locally |
+| `npm run check` | Type-check Svelte and TypeScript |
 
-Add features to your project with `sv add`:
+The site starts without any settings in `.env`; the contact form, Shop sign-up and `/admin` explain what is missing until they are configured.
 
-```sh
-npx sv add
+## Settings (`.env`)
+
+Server-only settings, declared in `src/env.ts`. Set the same values in the hosting provider's environment variables, then redeploy.
+
+| Variable | Used for |
+| --- | --- |
+| `RESEND_API_KEY` | Sending e-mail through [Resend](https://resend.com) (contact form, auto-reply, sign-up notices) |
+| `CONTACT_TO_EMAIL` | Inbox that receives contact-form messages and Shop sign-up notices |
+| `CONTACT_FROM_EMAIL` | Sender, e.g. `SMW Website <website@yourdomain.com>`. Needs a domain verified in Resend. Until it is set, Resend's test sender is used (it only delivers to the Resend account owner) and the visitor auto-reply is not sent |
+| `RESEND_SEGMENT_ID` | Resend segment that collects Shop "Get notified" sign-ups (Resend → Audience → Segments; any name, e.g. "LOVE WORLD launch") |
+| `ADMIN_PASSWORD` | Password for `/admin`. Changing it signs everyone out |
+| `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY` | GitHub App the content manager saves through (see below) |
+
+## Project layout
+
+```
+src/
+  content/            All site content as JSON, edited in the CMS (one file per item)
+    news/ releases/ videos/ merch/ artists/ team/ services/   collections
+    pages/            text for each page (home, about, shop, …)
+    settings/         site-wide settings (logo, phones, socials, menu, forms, e-mails)
+  lib/
+    content.ts        Loads the JSON into typed data for the pages; live-preview support
+    components/       Shared UI (header, footer, cards, e-mail form, …)
+    server/
+      cms/config.yml  Content manager configuration: sections, fields, labels and hints
+      email-templates.ts  Contact enquiry and auto-reply e-mails
+      admin-session.ts, github-app.ts   /admin sign-in and GitHub access
+  routes/             Pages, the /api endpoints and /admin
+static/
+  images/             Site images; CMS uploads go to images/uploads/
+  admin/framing-field.js   "Photo framing" control for the CMS
 ```
 
-For example, to add Tailwind CSS:
+## Content manager (`/admin`)
 
-```sh
-npx sv add tailwindcss
-```
+- **Sign-in.** Editors sign in at `/admin` with `ADMIN_PASSWORD` and stay signed in for 12 hours (signed, httpOnly cookie). `/admin/logout` signs out.
+- **Saving.** Sveltia talks to GitHub through `/admin/github`, which checks the session and adds a short-lived key from the GitHub App. Every save is a commit to `main` (by `smw-content-manager[bot]`), and the host rebuilds the site. The GitHub App needs the repository permission *Contents: Read and write* and must be installed on this repo only.
+- **The CMS is the source of truth.** Every visible piece of content (text, links, images, phone numbers, socials, buttons) comes from `src/content/` and is editable in the CMS. Don't hard-code content in components; add a field to `config.yml` and read it in `content.ts`.
+- **Layout.** The sidebar is ordered everyday → occasional → setup. Long forms are grouped into collapsible sections (`widget: object`). `content.ts` lifts one level of these sections to the top, so the site reads each field by its own name. Field names must stay unique within a file.
+- **Live preview.** The preview panel shows the real page with the unsaved draft, as you type. It frames `/admin/preview/<key>`; `applyPreview()` in `content.ts` swaps the draft into the content and the page is drawn again. The preview scrolls to the part you just changed and follows the CMS's light/dark setting. The auto-reply e-mail previews through the real template.
+- **Photo framing.** Image fields have a "Photo framing" control (`widget: framing`): tap or drag on the photo to choose the part that stays in view, and zoom with the slider. It is saved as `"zoom x y"` (e.g. `"150 40 20"`); the uploaded file is never changed. Framed images must sit in a box with `overflow: hidden`.
+- **Strict settings.** This Sveltia version (0.273.1) rejects unknown keys in `config.yml`. Check new options against its schema before adding them.
 
-## Developing
+### Adding a new collection or page file
 
-Once you've created a project and installed dependencies with `npm install` (or `pnpm install` or `yarn`), start a development server:
+1. Add it to `src/lib/server/cms/config.yml`.
+2. Load it in `src/lib/content.ts` with `itemList()` (collections) or `fileContent()` (page/settings files), using the CMS name as the key (`"news"`, `"pages/home"`).
+3. For the live preview: add the key to `src/routes/admin/preview/[...key]/views.ts`, map it to a page in that folder's `+page.svelte`, and add the name to `names` in the preview script in `src/routes/admin/+server.ts`.
 
-```sh
-npm run dev
+## E-mail
 
-# or start the server and open the app in a new browser tab
-npm run dev -- --open
-```
+- **Contact form** (`/api/contact`): sends the enquiry to `CONTACT_TO_EMAIL` and, once `CONTACT_FROM_EMAIL` uses a verified domain, an auto-reply to the visitor. The subjects and the auto-reply wording are edited in Site settings.
+- **Shop "Get notified"** (`/api/notify`): adds the address as a contact in the `RESEND_SEGMENT_ID` segment and e-mails `CONTACT_TO_EMAIL` about each new sign-up. At launch, send a Broadcast to that segment from Resend, which adds the unsubscribe link.
+- **Previewing e-mails locally:** `/email-preview/enquiry` and `/email-preview/reply` (development server only).
 
-## Building
+Both forms use a hidden honeypot field against spam bots.
 
-To create a production version of your app:
+## Shop
 
-```sh
-npm run build
-```
+While the CMS **Merch** collection is empty, `/shop` shows the LOVE WORLD "coming soon" banner with the sign-up form. Once products are added, it shows a product grid. Each product is *For sale*, *Coming soon* or *Sold out*. "Buy now" opens a WhatsApp chat to the number set on the Shop page, with the product and price already typed, unless the product has its own buy link. The coming-soon banner can also be shown under the products to tease the next drop.
 
-You can preview the production build with `npm run preview`.
+## Deploying
 
-> To deploy your app, you may need to install an [adapter](https://svelte.dev/docs/kit/adapters) for your target environment.
-# smw
+The project uses `@sveltejs/adapter-auto`, which picks the right adapter on common hosts (Vercel, Netlify, Cloudflare). Set the environment variables above on the host, and redeploy after changing them. Pushes to `main`, including CMS saves, trigger a rebuild.
+
+After a deploy that changes the CMS, reload any open `/admin` tab so it uses the new configuration.
