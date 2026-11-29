@@ -79,6 +79,10 @@
 			if (e.origin !== location.origin || e.data?.type !== 'smw-preview') return;
 			const draft = (e.data.data ?? {}) as Record<string, unknown>;
 			slug = String(e.data.slug || DRAFT);
+			// Match the CMS's light/dark setting (without saving it as the site preference).
+			if (e.data.theme === 'light' || e.data.theme === 'dark') {
+				document.documentElement.dataset.theme = e.data.theme;
+			}
 			if (data.key === 'settings/emails') return previewEmail(draft);
 			applyPreview(data.key, slug, draft);
 			version += 1;

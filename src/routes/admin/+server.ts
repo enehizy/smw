@@ -101,18 +101,26 @@ const previewScript = `
 		return value;
 	};
 
+	// The CMS's own light/dark setting, so the preview matches what the editor is looking at.
+	const cmsTheme = () =>
+		document.documentElement.dataset.theme ||
+		(matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+
 	const Preview = createClass({
 		componentDidMount() {
 			this.onMessage = (e) => {
 				if (e.source === this.frame?.contentWindow && e.data?.type === 'smw-preview-ready') this.send();
 			};
 			this.props.window.addEventListener('message', this.onMessage);
+			this.themeWatch = new MutationObserver(() => this.send());
+			this.themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 		},
 		componentDidUpdate() {
 			this.send();
 		},
 		componentWillUnmount() {
 			this.props.window.removeEventListener('message', this.onMessage);
+			this.themeWatch?.disconnect();
 		},
 		send() {
 			const win = this.frame?.contentWindow;
@@ -120,7 +128,7 @@ const previewScript = `
 			const { entry, getAsset } = this.props;
 			const raw = entry.get('data');
 			const data = withAssets(raw?.toJS ? raw.toJS() : { ...(raw ?? {}) }, getAsset);
-			win.postMessage({ type: 'smw-preview', slug: entry.get('slug') || '', data }, location.origin);
+			win.postMessage({ type: 'smw-preview', slug: entry.get('slug') || '', data, theme: cmsTheme() }, location.origin);
 		},
 		render() {
 			return h('iframe', {
