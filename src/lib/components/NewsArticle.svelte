@@ -18,7 +18,7 @@
 	</div>
 
 	<!-- Markdown from the CMS, written by trusted editors. -->
-	<div class="body">{@html article.html}</div>
+	<div class="body body-text">{@html article.html}</div>
 
 	{#if article.cta}
 		<a
@@ -71,11 +71,10 @@
 	.body {
 		max-width: 720px;
 		text-align: center;
-		color: var(--ink);
 	}
 
 	.body :global(:where(p, ul, ol, blockquote, h2, h3, figure)) {
-		margin: 0 0 20px;
+		margin: 0 0 24px; /* same paragraph gap as the artist bios */
 	}
 
 	.body :global(:last-child) {
@@ -93,6 +92,7 @@
 		font-weight: 600;
 		font-size: 24px;
 		line-height: 32px;
+		color: var(--ink);
 		margin-top: 32px;
 	}
 

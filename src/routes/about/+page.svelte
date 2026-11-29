@@ -12,7 +12,7 @@
 <PageHeading title={about.title} subtitle={about.subtitle} />
 
 <div class="section content">
-	<p class="intro card-text">{about.intro}</p>
+	<p class="intro body-text">{about.intro}</p>
 
 	<div class="mv">
 		<div class="mv-block mission">

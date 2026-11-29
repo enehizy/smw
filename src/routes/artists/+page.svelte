@@ -34,7 +34,7 @@
 			</div>
 		</div>
 		<!-- Markdown from the CMS, written by trusted editors. -->
-		<div class="bio card-text">{@html artist.html}</div>
+		<div class="bio body-text">{@html artist.html}</div>
 	</div>
 </section>
 {/each}

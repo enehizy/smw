@@ -65,7 +65,7 @@
 		max-width: 60ch;
 		font-size: 18px;
 		line-height: 28px;
-		color: var(--muted);
+		color: var(--ink);
 	}
 
 	.actions {

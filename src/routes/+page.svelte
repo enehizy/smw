@@ -83,7 +83,7 @@
 <section class="section stack about" aria-labelledby="about-heading">
 	<h2 id="about-heading" class="section-heading">{home.aboutHeading}</h2>
 	<div class="about-card">
-		<p class="card-text about-copy">{home.aboutText}</p>
+		<p class="body-text about-copy">{home.aboutText}</p>
 		<a class="btn" href="/about">{home.aboutButtonLabel}</a>
 	</div>
 </section>
