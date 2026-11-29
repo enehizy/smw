@@ -17,6 +17,10 @@ export const variables = defineEnvVars({
 		schema: optional,
 		description: 'Sender for contact-form e-mails. Defaults to Resend’s onboarding sender.'
 	},
+	RESEND_SEGMENT_ID: {
+		schema: optional,
+		description: 'Resend segment that collects Shop "Get notified" sign-ups (Resend → Audience → Segments).'
+	},
 
 	// Content manager at /admin (see .env.example). Optional so the site starts without them;
 	// /admin explains what's missing.
