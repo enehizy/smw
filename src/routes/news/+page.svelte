@@ -1,20 +1,20 @@
 <script lang="ts">
-	import { news } from '#lib/content.ts';
+	import { news, newsPage as page, site } from '#lib/content.ts';
 	import PageHeading from '#lib/components/PageHeading.svelte';
 	import NewsCard from '#lib/components/NewsCard.svelte';
 </script>
 
 <svelte:head>
-	<title>News &amp; Updates — Slesh Music Worldwide</title>
-	<meta name="description" content="The latest releases, features and milestones from Slesh Music Worldwide." />
+	<title>{page.title} — {site.name}</title>
+	<meta name="description" content={page.subtitle} />
 </svelte:head>
 
-<PageHeading title="News & Updates" subtitle="The latest from SMW." />
+<PageHeading title={page.title} subtitle={page.subtitle} />
 
 <section class="section" aria-label="All news">
 	<ul class="list">
 		{#each news as item (item.slug)}
-			<li><NewsCard {item} showDate /></li>
+			<li><NewsCard {item} /></li>
 		{/each}
 	</ul>
 </section>
@@ -30,9 +30,23 @@
 		list-style: none;
 	}
 
+	/* Figma (mobile): one column with a thin divider under each card. */
 	@media (max-width: 1024px) {
 		.list {
 			grid-template-columns: 1fr;
+		}
+
+		.list li {
+			display: flex;
+			flex-direction: column;
+			gap: 12px;
+		}
+
+		.list li::after {
+			content: '';
+			height: 1px;
+			margin-inline: 8px;
+			background: var(--line);
 		}
 	}
 </style>

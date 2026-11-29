@@ -1,0 +1,8 @@
+{
+	"autoReplySubject": "We received your message",
+	"autoReplyHeading": "Thanks, {name}!",
+	"autoReplySubheading": "We have received your message and will respond to you shortly.",
+	"autoReplyText": "Thank you for contacting Slesh Music Worldwide. A member of our team will get back to you as soon as possible. If you need to add anything, simply reply to this e-mail.",
+	"autoReplyButtonLabel": "Explore our music",
+	"autoReplyButtonLink": "/music"
+}

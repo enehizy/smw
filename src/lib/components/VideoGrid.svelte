@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { videos as allVideos, type Video } from '../content.ts';
+	import { site, videos as allVideos, type Video } from '../content.ts';
 	import Icon from './Icon.svelte';
 	import Modal from './Modal.svelte';
 
@@ -32,7 +32,7 @@
 		{/each}
 	</div>
 {:else}
-	<p class="empty card-text">New videos are on the way.</p>
+	<p class="empty card-text">{site.noVideosText}</p>
 {/if}
 
 <Modal bind:open label={playing ? `Video: ${playing.title}` : 'Video'} width={960}>

@@ -1,34 +1,33 @@
 <script lang="ts">
-	import { intro, mission, services, vision } from '#lib/data.ts';
-	import { team } from '#lib/content.ts';
+	import { aboutPage as about, services, site, team } from '#lib/content.ts';
 	import PageHeading from '#lib/components/PageHeading.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 </script>
 
 <svelte:head>
-	<title>About Us — Slesh Music Worldwide</title>
-	<meta name="description" content="Know who we are, what we do, and the vision driving SMW." />
+	<title>{about.title} — {site.name}</title>
+	<meta name="description" content={about.subtitle} />
 </svelte:head>
 
-<PageHeading title="About" subtitle="Know who we are, what we do, and the vision driving SMW." />
+<PageHeading title={about.title} subtitle={about.subtitle} />
 
 <div class="section content">
-	<p class="intro card-text">{intro}</p>
+	<p class="intro card-text">{about.intro}</p>
 
 	<div class="mv">
 		<div class="mv-block mission">
-			<h2>Our Mission</h2>
-			<p>{mission}</p>
+			<h2>{about.missionHeading}</h2>
+			<p>{about.mission}</p>
 		</div>
 		<span class="mv-divider" aria-hidden="true"></span>
 		<div class="mv-block vision">
-			<h2>Our Vision</h2>
-			<p>{vision}</p>
+			<h2>{about.visionHeading}</h2>
+			<p>{about.vision}</p>
 		</div>
 	</div>
 
 	<section aria-labelledby="services-heading">
-		<h2 id="services-heading" class="section-heading">Services We Offer</h2>
+		<h2 id="services-heading" class="section-heading">{about.servicesHeading}</h2>
 		<ul class="services">
 			{#each services as s (s.slug)}
 				<li>
@@ -43,7 +42,7 @@
 	</section>
 
 	<section aria-labelledby="team-heading">
-		<h2 id="team-heading" class="section-heading">Meet Our Team</h2>
+		<h2 id="team-heading" class="section-heading">{about.teamHeading}</h2>
 		<div class="team">
 			{#each team as m, i (m.slug)}
 				<figure class="member" class:founder={i === 0}>
@@ -193,16 +192,28 @@
 		object-fit: cover;
 	}
 
+	/* Client feedback: smaller names, caption tucked 4px from the left and bottom edges. */
 	figcaption {
 		position: absolute;
-		left: 12px;
-		bottom: 12px;
+		left: 4px;
+		bottom: 4px;
 		display: flex;
 		flex-direction: column;
 		padding: 4px 8px;
 		border-radius: 5px;
 		background: rgb(var(--bg-rgb) / 0.7);
 		backdrop-filter: blur(4px);
+	}
+
+	figcaption .card-title {
+		font-size: 16px;
+		line-height: 22px;
+		letter-spacing: -0.02em;
+	}
+
+	figcaption .card-text {
+		font-size: 14px;
+		line-height: 20px;
 	}
 
 	@media (max-width: 1024px) {

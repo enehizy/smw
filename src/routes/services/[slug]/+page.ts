@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { services } from '#lib/data.ts';
+import { services } from '#lib/content.ts';
 import type { EntryGenerator, PageLoad } from './$types';
 
 export const load: PageLoad = ({ params }) => {

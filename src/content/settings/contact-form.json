@@ -1,0 +1,35 @@
+{
+	"subjects": [
+		{
+			"name": "Collaboration",
+			"emailTitle": "Collaboration Request"
+		},
+		{
+			"name": "Brand Partnership",
+			"emailTitle": "Brand Partnership Request"
+		},
+		{
+			"name": "Show and Performance",
+			"emailTitle": "Show & Performance Request"
+		},
+		{
+			"name": "Appearance",
+			"emailTitle": "Appearance Request"
+		},
+		{
+			"name": "Music Licensing",
+			"emailTitle": "Music Licensing Request"
+		}
+	],
+	"otherLabel": "Others",
+	"emailFormTitle": "Send an E-mail",
+	"callCardTitle": "Give us a call",
+	"successTitle": "E-mail Sent!",
+	"successMessage": "We will respond to you shortly.",
+	"namePlaceholder": "Full name",
+	"emailPlaceholder": "E-mail address",
+	"subjectPlaceholder": "Subject",
+	"customSubjectPlaceholder": "Type your subject",
+	"messagePlaceholder": "Type your message",
+	"sendLabel": "Send"
+}

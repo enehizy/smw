@@ -1,7 +1,9 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { afterNavigate } from '$app/navigation';
-	import { nav } from '../data.ts';
+	import { merch, nav, site } from '../content.ts';
+	// The "Coming soon" badge only makes sense until products are added in the CMS.
+	const shopBadge = merch.length ? '' : site.shopBadge;
 	import Logo from './Logo.svelte';
 	import ThemeToggle from './ThemeToggle.svelte';
 
@@ -10,7 +12,7 @@
 	let toggle: HTMLButtonElement | undefined = $state();
 
 	// Mobile order: the main nav, then Shop last.
-	const mobileNav = [...nav, { label: 'Shop', href: '/shop' }];
+	const mobileNav = [...nav, { label: site.menu.shop, href: '/shop' }];
 
 	function isActive(href: string) {
 		const path = page.url.pathname;
@@ -38,6 +40,9 @@
 
 <svelte:window onkeydown={onKeydown} onclick={onWindowClick} />
 
+<!-- Blurs the page behind the open mobile menu; clicking it closes the menu (onWindowClick). -->
+<div class="menu-backdrop" class:open aria-hidden="true"></div>
+
 <header class="site-header">
 	<div class="inner">
 		<Logo />
@@ -63,7 +68,7 @@
 				class:active={isActive('/shop')}
 				href="/shop"
 				aria-current={isActive('/shop') ? 'page' : undefined}
-				>Shop<span class="badge">Coming soon</span></a
+				>{site.menu.shop}{#if shopBadge}<span class="badge">{shopBadge}</span>{/if}</a
 			>
 
 			<ThemeToggle />
@@ -83,7 +88,7 @@
 	</div>
 
 	<div bind:this={panel} id="mobile-menu" class="mobile-menu" class:open hidden={!open}>
-		<p class="menu-title">Menu</p>
+		<p class="menu-title">{site.menu.title}</p>
 		<nav aria-label="Mobile">
 			<ul>
 				{#each mobileNav as item (item.href)}
@@ -93,7 +98,7 @@
 							class:active={isActive(item.href)}
 							href={item.href}
 							aria-current={isActive(item.href) ? 'page' : undefined}
-							>{item.label}{#if item.href === '/shop'}<span class="badge">Coming soon</span>{/if}</a
+							>{item.label}{#if item.href === '/shop' && shopBadge}<span class="badge">{shopBadge}</span>{/if}</a
 						>
 					</li>
 				{/each}
@@ -117,7 +122,7 @@
 		gap: 24px;
 		max-width: calc(var(--content) + 2 * var(--gutter));
 		margin-inline: auto;
-		padding: 24px var(--gutter);
+		padding: 16px var(--gutter);
 	}
 
 	ul {
@@ -141,13 +146,13 @@
 	.shop-link {
 		display: inline-flex;
 		align-items: center;
-		min-height: 52px;
-		padding: 10px 16px;
+		min-height: 44px;
+		padding: 8px 14px;
 		border-radius: var(--radius);
 		font-family: var(--font-heading);
 		font-weight: 500;
-		font-size: 20px;
-		line-height: 28px;
+		font-size: 17px;
+		line-height: 24px;
 		color: var(--ink);
 		transition:
 			background-color 0.15s ease,
@@ -169,7 +174,7 @@
 
 	.shop-link {
 		position: relative;
-		padding-inline: 28px;
+		padding-inline: 24px;
 		border: 1px solid var(--red);
 		color: var(--red-text);
 	}
@@ -285,6 +290,32 @@
 		box-shadow: 0 12px 32px rgb(0 0 0 / 0.18);
 	}
 
+	.menu-backdrop {
+		position: fixed;
+		inset: 0;
+		z-index: 49; /* just under the sticky header */
+		background: rgb(0 0 0 / 0.25);
+		backdrop-filter: blur(6px);
+		-webkit-backdrop-filter: blur(6px);
+		opacity: 0;
+		visibility: hidden;
+		transition:
+			opacity 0.2s ease,
+			visibility 0.2s;
+	}
+
+	.menu-backdrop.open {
+		opacity: 1;
+		visibility: visible;
+	}
+
+	/* The menu only exists below 1180px. */
+	@media (min-width: 1181px) {
+		.menu-backdrop {
+			display: none;
+		}
+	}
+
 	.mobile-menu[hidden] {
 		display: none;
 	}
@@ -328,13 +359,13 @@
 	/* Five links plus Shop and the theme toggle need ~1200px; tighten them first, then collapse. */
 	@media (max-width: 1360px) {
 		.nav-link {
-			padding-inline: 12px;
-			font-size: 18px;
+			padding-inline: 10px;
+			font-size: 16px;
 		}
 
 		.shop-link {
-			padding-inline: 22px;
-			font-size: 18px;
+			padding-inline: 20px;
+			font-size: 16px;
 		}
 	}
 
@@ -353,7 +384,7 @@
 		}
 
 		.inner {
-			padding-block: 16px;
+			padding-block: 12px;
 		}
 	}
 </style>

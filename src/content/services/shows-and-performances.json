@@ -1,0 +1,10 @@
+{
+	"title": "Shows & Performances",
+	"order": 2,
+	"icon": "svc-shows",
+	"description": "Discover opportunities for artist bookings, live performances, concerts and music events that create memorable entertainment experiences.",
+	"buttonLabel": "Book now",
+	"subject": "Show and Performance",
+	"image": "/images/service-shows.jpg",
+	"imageFocus": 50
+}

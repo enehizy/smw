@@ -1,14 +1,15 @@
 <script lang="ts">
+	import { site, videosPage as page } from '#lib/content.ts';
 	import PageHeading from '#lib/components/PageHeading.svelte';
 	import VideoGrid from '#lib/components/VideoGrid.svelte';
 </script>
 
 <svelte:head>
-	<title>Videos — Slesh Music Worldwide</title>
-	<meta name="description" content="Music videos from Slesh Music Worldwide artists." />
+	<title>{page.title} — {site.name}</title>
+	<meta name="description" content={page.description} />
 </svelte:head>
 
-<PageHeading title="Videos" subtitle="Watch latest music videos and the visuals shaping our identity." />
+<PageHeading title={page.title} subtitle={page.subtitle} />
 
 <section class="section" aria-label="All videos">
 	<VideoGrid />

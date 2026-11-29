@@ -1,24 +1,23 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import PageHeading from '#lib/components/PageHeading.svelte';
+	import { contactPage, errorPage as copy, musicPage, newsPage, site, videosPage } from '#lib/content.ts';
 
 	const notFound = $derived(page.status === 404);
 	const title = $derived(notFound ? '404' : String(page.status));
-	const subtitle = $derived(
-		notFound ? 'This page doesn’t exist.' : 'Something went off-beat.'
-	);
+	const subtitle = $derived(notFound ? copy.notFoundSubtitle : copy.errorSubtitle);
 
 	const links = [
-		{ label: 'Artists & Music', href: '/artists' },
-		{ label: 'Music', href: '/music' },
-		{ label: 'Videos', href: '/videos' },
-		{ label: 'News & Updates', href: '/news' },
-		{ label: 'Contact', href: '/contact' }
+		{ label: site.menu.artists, href: '/artists' },
+		{ label: musicPage.title, href: '/music' },
+		{ label: videosPage.title, href: '/videos' },
+		{ label: newsPage.title, href: '/news' },
+		{ label: contactPage.title, href: '/contact' }
 	];
 </script>
 
 <svelte:head>
-	<title>{notFound ? 'Page not found' : 'Error'} — Slesh Music Worldwide</title>
+	<title>{notFound ? 'Page not found' : 'Error'} — {site.name}</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
@@ -28,21 +27,20 @@
 	<div class="body">
 		<p class="lead">
 			{#if notFound}
-				The page you’re looking for may have moved, been renamed, or never dropped. Let’s get you
-				back to the music.
+				{copy.notFoundText}
 			{:else}
-				{page.error?.message ?? 'An unexpected error occurred.'} Please try again in a moment.
+				{page.error?.message ?? 'An unexpected error occurred.'} {copy.errorText}
 			{/if}
 		</p>
 
 		<div class="actions">
-			<a class="btn" href="/">Back to Home</a>
-			<a class="btn btn-outline" href="/music">Explore Music</a>
+			<a class="btn" href="/">{copy.homeButtonLabel}</a>
+			<a class="btn btn-outline" href="/music">{copy.musicButtonLabel}</a>
 		</div>
 
 		{#if notFound}
 			<nav aria-labelledby="error-links-heading">
-				<h2 id="error-links-heading" class="caption">Or try one of these</h2>
+				<h2 id="error-links-heading" class="caption">{copy.linksHeading}</h2>
 				<ul>
 					{#each links as link (link.href)}
 						<li><a href={link.href}>{link.label}</a></li>

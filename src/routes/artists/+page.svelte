@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { artists, releases } from '#lib/content.ts';
+	import { artists, artistsPage as page, releases, site } from '#lib/content.ts';
 	import PageHeading from '#lib/components/PageHeading.svelte';
 	import ReleaseGrid from '#lib/components/ReleaseGrid.svelte';
 	import VideoGrid from '#lib/components/VideoGrid.svelte';
@@ -7,11 +7,11 @@
 </script>
 
 <svelte:head>
-	<title>Artists — Slesh Music Worldwide</title>
-	<meta name="description" content="Discover the talents behind our sound." />
+	<title>{page.title} — {site.name}</title>
+	<meta name="description" content={page.subtitle} />
 </svelte:head>
 
-<PageHeading title="Artists" subtitle="Discover the talents behind our sound." />
+<PageHeading title={page.title} subtitle={page.subtitle} />
 
 {#each artists as artist (artist.slug)}
 	<section class="profile-wrap" id={artist.slug} aria-label={artist.name}>
@@ -40,12 +40,12 @@
 {/each}
 
 <section class="section stack" aria-labelledby="music-heading">
-	<h2 id="music-heading" class="section-heading">Music</h2>
+	<h2 id="music-heading" class="section-heading">{page.musicHeading}</h2>
 	<ReleaseGrid {releases} />
 </section>
 
 <section class="section stack" aria-labelledby="videos-heading">
-	<h2 id="videos-heading" class="section-heading">Videos</h2>
+	<h2 id="videos-heading" class="section-heading">{page.videosHeading}</h2>
 	<VideoGrid />
 </section>
 

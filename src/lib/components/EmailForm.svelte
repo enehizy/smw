@@ -3,6 +3,7 @@
 	import SubjectSelect from './SubjectSelect.svelte';
 	import SuccessState from './SuccessState.svelte';
 	import Modal from './Modal.svelte';
+	import { contactForm } from '../content.ts';
 
 	let {
 		subject: initialSubject = '',
@@ -20,7 +21,9 @@
 	// Seeded once from the prop; the user can change it afterwards.
 	// svelte-ignore state_referenced_locally
 	let subject = $state(initialSubject);
+	let customSubject = $state(''); // typed in when "Others" is chosen
 	let message = $state('');
+	const isOther = $derived(subject === contactForm.otherLabel);
 	let website = $state(''); // honeypot
 	let errors = $state<Record<string, string>>({});
 	let sending = $state(false);
@@ -33,6 +36,7 @@
 		if (!name.trim()) e.name = 'Please enter your name.';
 		if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) e.email = 'Please enter a valid e-mail address.';
 		if (!subject) e.subject = 'Please choose a subject.';
+		else if (isOther && !customSubject.trim()) e.customSubject = 'Please type your subject.';
 		if (message.trim().length < 5) e.message = 'Please type a short message.';
 		return e;
 	}
@@ -47,7 +51,14 @@
 			const res = await fetch('/api/contact', {
 				method: 'POST',
 				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify({ name, email, subject, message, website })
+				body: JSON.stringify({
+					name,
+					email,
+					subject,
+					customSubject: isOther ? customSubject.trim() : '',
+					message,
+					website
+				})
 			});
 			if (!res.ok) {
 				const data = await res.json().catch(() => null);
@@ -65,7 +76,7 @@
 			sent = true;
 		} else {
 			// Clear the inline form and confirm in a modal, like the Contact page.
-			name = email = subject = message = '';
+			name = email = subject = customSubject = message = '';
 			successOpen = true;
 		}
 	}
@@ -73,13 +84,13 @@
 
 <div class="email-card">
 	{#if sent}
-		<SuccessState title="E-mail Sent!" message="We will respond to you shortly." />
+		<SuccessState title={contactForm.successTitle} message={contactForm.successMessage} />
 	{:else}
 		<form novalidate onsubmit={submit}>
 			<div class="fields">
 				<h3 class="heading title-md">
 					<span class="icon"><Icon name="email" /></span>
-					Send an E-mail
+					{contactForm.emailFormTitle}
 				</h3>
 
 				<div>
@@ -88,7 +99,7 @@
 						id="{idPrefix}-name"
 						class="field"
 						class:invalid={errors.name}
-						placeholder="Full name"
+						placeholder={contactForm.namePlaceholder}
 						autocomplete="name"
 						bind:value={name}
 						aria-invalid={!!errors.name}
@@ -103,7 +114,7 @@
 						class="field"
 						class:invalid={errors.email}
 						type="email"
-						placeholder="E-mail address"
+						placeholder={contactForm.emailPlaceholder}
 						autocomplete="email"
 						bind:value={email}
 						aria-invalid={!!errors.email}
@@ -117,6 +128,24 @@
 					{#if errors.subject}<p class="field-error">{errors.subject}</p>{/if}
 				</div>
 
+				{#if isOther}
+					<div>
+						<label class="visually-hidden" for="{idPrefix}-custom-subject">Your subject</label>
+						<!-- svelte-ignore a11y_autofocus -->
+						<input
+							id="{idPrefix}-custom-subject"
+							class="field"
+							class:invalid={errors.customSubject}
+							placeholder={contactForm.customSubjectPlaceholder}
+							maxlength="120"
+							autofocus
+							bind:value={customSubject}
+							aria-invalid={!!errors.customSubject}
+						/>
+						{#if errors.customSubject}<p class="field-error">{errors.customSubject}</p>{/if}
+					</div>
+				{/if}
+
 				<div class="hp" aria-hidden="true">
 					<label for="{idPrefix}-website">Website</label>
 					<input id="{idPrefix}-website" tabindex="-1" autocomplete="off" bind:value={website} />
@@ -128,7 +157,7 @@
 						id="{idPrefix}-message"
 						class="field message"
 						class:invalid={errors.message}
-						placeholder="Type your message"
+						placeholder={contactForm.messagePlaceholder}
 						bind:value={message}
 						aria-invalid={!!errors.message}
 					></textarea>
@@ -137,7 +166,7 @@
 			</div>
 
 			{#if sendError}<p class="field-error send-error" role="alert">{sendError}</p>{/if}
-			<button class="btn send" type="submit" disabled={sending}>{sending ? 'Sending…' : 'Send'}</button>
+			<button class="btn send" type="submit" disabled={sending}>{sending ? 'Sending…' : contactForm.sendLabel}</button>
 		</form>
 	{/if}
 </div>
@@ -145,7 +174,7 @@
 {#if !inModal}
 	<Modal bind:open={successOpen} label="E-mail sent" width={480}>
 		<div class="success-card">
-			<SuccessState title="E-mail Sent!" message="We will respond to you shortly." />
+			<SuccessState title={contactForm.successTitle} message={contactForm.successMessage} />
 		</div>
 	</Modal>
 {/if}

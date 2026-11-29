@@ -40,6 +40,7 @@
 		width: 65px;
 		height: 65px;
 		flex: none;
+		border: 1px solid var(--line);
 		border-radius: 5px;
 		object-fit: cover;
 	}
