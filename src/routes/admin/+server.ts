@@ -151,6 +151,7 @@ const page = `<!doctype html>
 		<script>${bootstrap}</script>
 		<script src="${SVELTIA}" type="module"></script>
 		<script type="module">${previewScript}</script>
+		<script type="module" src="/admin/framing-field.js"></script>
 	</head>
 	<body>
 		<div id="smw-splash" role="status" aria-live="polite">

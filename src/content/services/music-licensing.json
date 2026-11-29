@@ -6,9 +6,5 @@
 	"buttonLabel": "Use our music",
 	"subject": "Music Licensing",
 	"image": "/images/service-licensing.webp",
-	"imageFraming": {
-		"zoom": 100,
-		"x": 50,
-		"y": 22
-	}
+	"imageFraming": "100 50 22"
 }

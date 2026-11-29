@@ -62,8 +62,12 @@ const between = (value: unknown, min: number, max: number, fallback: number) => 
 		: Math.min(max, Math.max(min, n));
 };
 
+/** Reads a framing as saved by the CMS framing field ("150 40 20"), or the older { zoom, x, y }. */
 function toFraming(value: unknown, fallback: Partial<Framing> = {}): Framing {
-	const f = (value && typeof value === 'object' ? value : {}) as Raw;
+	const parts = typeof value === 'string' ? value.trim().split(/\s+/) : [];
+	const f = (
+		parts.length === 3 ? { zoom: parts[0], x: parts[1], y: parts[2] } : value && typeof value === 'object' ? value : {}
+	) as Raw;
 	return {
 		zoom: between(f.zoom, 100, 300, fallback.zoom ?? 100),
 		x: between(f.x, 0, 100, fallback.x ?? 50),

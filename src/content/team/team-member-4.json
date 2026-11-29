@@ -2,10 +2,6 @@
   "name": "Chibuike Chukwuma",
   "role": "Photographer/Videographer",
   "photo": "/images/uploads/IMG-20261123-WA0001.jpg",
-  "photoFraming": {
-    "zoom": 100,
-    "x": 50,
-    "y": 10
-  },
+  "photoFraming": "100 50 10",
   "order": 5
 }

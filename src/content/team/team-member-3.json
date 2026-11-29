@@ -2,10 +2,6 @@
   "name": "Esther Eshegbe",
   "role": "Legal Counsel",
   "photo": "/images/uploads/1000380046.jpg",
-  "photoFraming": {
-    "zoom": 100,
-    "x": 90,
-    "y": 15
-  },
+  "photoFraming": "100 90 15",
   "order": 4
 }
