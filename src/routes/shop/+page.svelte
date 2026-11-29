@@ -1,5 +1,6 @@
 <script lang="ts">
 	import MerchCard from '#lib/components/MerchCard.svelte';
+	import Modal from '#lib/components/Modal.svelte';
 	import PageHeading from '#lib/components/PageHeading.svelte';
 	import SuccessState from '#lib/components/SuccessState.svelte';
 	import { frameStyle, lines, merch, shopPage as shop, site } from '#lib/content.ts';
@@ -8,10 +9,10 @@
 	let website = $state(''); // honeypot: hidden from people, filled in by bots
 	let error = $state('');
 	let sending = $state(false);
-	let done = $state(false);
+	let successOpen = $state(false);
 
-	// Saves the address to the launch list (src/routes/api/notify). The thank-you only shows once
-	// it is actually saved.
+	// Saves the address to the launch list (src/routes/api/notify). Once it is saved, the form is
+	// cleared and the thank-you opens in a modal, like the other forms' success messages.
 	async function submit(e: SubmitEvent) {
 		e.preventDefault();
 		if (sending) return;
@@ -28,7 +29,8 @@
 				body: JSON.stringify({ email: email.trim(), website })
 			});
 			if (res.ok) {
-				done = true;
+				email = '';
+				successOpen = true;
 			} else {
 				const body = await res.json().catch(() => null);
 				error = body?.message ?? 'We couldn’t save your sign-up. Please try again later.';
@@ -64,31 +66,27 @@
 
 
 		<div class="notify">
-			{#if done}
-				<SuccessState title={shop.successTitle} message={shop.successMessage} />
-			{:else}
-				<form novalidate onsubmit={submit}>
-					<p class="caption">{shop.notifyText}</p>
-					<h2 class="title-md">{shop.notifyHeading}</h2>
-					<label class="visually-hidden" for="notify-email">E-mail address</label>
-					<input
-						id="notify-email"
-						class="field"
-						class:invalid={error}
-						type="email"
-						autocomplete="email"
-						placeholder={shop.emailPlaceholder}
-						bind:value={email}
-						aria-invalid={!!error}
-					/>
-					{#if error}<p class="field-error" role="alert">{error}</p>{/if}
-					<div class="hp" aria-hidden="true">
-						<label for="notify-website">Website</label>
-						<input id="notify-website" tabindex="-1" autocomplete="off" bind:value={website} />
-					</div>
-					<button class="btn" type="submit" disabled={sending}>{sending ? 'Sending…' : shop.buttonLabel}</button>
-				</form>
-			{/if}
+			<form novalidate onsubmit={submit}>
+				<p class="caption">{shop.notifyText}</p>
+				<h2 class="title-md">{shop.notifyHeading}</h2>
+				<label class="visually-hidden" for="notify-email">E-mail address</label>
+				<input
+					id="notify-email"
+					class="field"
+					class:invalid={error}
+					type="email"
+					autocomplete="email"
+					placeholder={shop.emailPlaceholder}
+					bind:value={email}
+					aria-invalid={!!error}
+				/>
+				{#if error}<p class="field-error" role="alert">{error}</p>{/if}
+				<div class="hp" aria-hidden="true">
+					<label for="notify-website">Website</label>
+					<input id="notify-website" tabindex="-1" autocomplete="off" bind:value={website} />
+				</div>
+				<button class="btn" type="submit" disabled={sending}>{sending ? 'Sending…' : shop.buttonLabel}</button>
+			</form>
 		</div>
 	</section>
 {/snippet}
@@ -115,6 +113,12 @@
 	<!-- No products yet: only the coming-soon banner. -->
 	{@render launch()}
 {/if}
+
+<Modal bind:open={successOpen} label="Signed up" width={480}>
+	<div class="success-card">
+		<SuccessState title={shop.successTitle} message={shop.successMessage} />
+	</div>
+</Modal>
 
 <style>
 	.hp {
@@ -262,8 +266,9 @@
 		color: #6b6b6b;
 	}
 
-	.notify :global(.success) {
-		min-height: 232px;
+	.success-card {
+		border-radius: 25px;
+		background: var(--blush);
 	}
 
 	@media (max-width: 600px) {
