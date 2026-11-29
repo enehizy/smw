@@ -287,8 +287,23 @@ export const musicPage: MusicPage = (() => {
 const settingFiles = import.meta.glob('/src/content/settings/*.json', { eager: true, import: 'default' });
 const pageFiles = import.meta.glob('/src/content/pages/*.json', { eager: true, import: 'default' });
 
-const raw = (files: Record<string, unknown>, dir: string, name: string) =>
-	(files[`/src/content/${dir}/${name}.json`] ?? {}) as Raw;
+const isGroup = (v: unknown): v is Raw => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/**
+ * A page/settings file with its CMS sections ("Top of the page", "Advanced"…) lifted to the top
+ * level, so fields are read by their own name whichever section they sit in. The `menu` object
+ * stays nested because its keys (home, about…) are read as a set. Top-level keys win on a clash.
+ */
+const raw = (files: Record<string, unknown>, dir: string, name: string): Raw => {
+	const data = (files[`/src/content/${dir}/${name}.json`] ?? {}) as Raw;
+	const flat: Raw = {};
+	for (const [key, value] of Object.entries(data)) {
+		if (key !== 'menu' && isGroup(value)) {
+			for (const [k, v] of Object.entries(value)) if (!(k in data)) flat[k] = v;
+		}
+	}
+	return { ...flat, ...data };
+};
 
 /** Every string field of a page/settings file, trimmed ("" when missing). */
 function strings<K extends string>(data: Raw, keys: readonly K[]): Record<K, string> {
@@ -304,7 +319,9 @@ export type SocialLink = { name: string; icon: IconName; href: string };
 
 const siteRaw = raw(settingFiles, 'settings', 'site');
 export const site = {
-	...strings(siteRaw, ['name', 'logo', 'address', 'copyright', 'shopBadge', 'allPlatformsLabel', 'noVideosText'] as const),
+	...strings(siteRaw, ['name', 'logo', 'address', 'copyright', 'allPlatformsLabel', 'noVideosText'] as const),
+	/** Tag on the Shop link; edited with the menu labels (older files keep it at the top level). */
+	shopBadge: text(((siteRaw.menu ?? {}) as Raw).shopBadge ?? siteRaw.shopBadge),
 	menu: strings((siteRaw.menu ?? {}) as Raw, ['home', 'about', 'artists', 'news', 'contact', 'shop', 'title'] as const),
 	phones: list(siteRaw.phones).map(text).filter(Boolean),
 	socials: list(siteRaw.socials)

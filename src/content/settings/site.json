@@ -1,11 +1,14 @@
 {
 	"name": "Slesh Music Worldwide",
 	"logo": "/images/logo.webp",
-	"phones": [
-		"+27 81 544 5846",
-		"+234 816 538 4609"
-	],
-	"address": "Lorem ipsum dolor sit amet consectetur.",
+	"copyright": "All Rights Reserved",
+	"contactDetails": {
+		"phones": [
+			"+27 81 544 5846",
+			"+234 816 538 4609"
+		],
+		"address": "Lorem ipsum dolor sit amet consectetur."
+	},
 	"socials": [
 		{
 			"platform": "instagram",
@@ -24,8 +27,6 @@
 			"url": "https://facebook.com"
 		}
 	],
-	"copyright": "All Rights Reserved",
-	"shopBadge": "Coming soon",
 	"menu": {
 		"home": "Home",
 		"about": "About Us",
@@ -33,8 +34,11 @@
 		"news": "News & Updates",
 		"contact": "Contact",
 		"shop": "Shop",
+		"shopBadge": "Coming soon",
 		"title": "Menu"
 	},
-	"allPlatformsLabel": "All platforms",
-	"noVideosText": "New videos are on the way."
+	"advanced": {
+		"allPlatformsLabel": "All platforms",
+		"noVideosText": "New videos are on the way."
+	}
 }
