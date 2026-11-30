@@ -585,7 +585,8 @@ export const artistsPage = page('artists', [
 	'listHeading',
 	'songsHeading',
 	'videosHeading',
-	'seeAlsoHeading'
+	'seeAlsoHeading',
+	'backLabel'
 ] as const);
 
 /** "{name}'s Songs" → "Big Slesh's Songs". */

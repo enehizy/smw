@@ -4,5 +4,6 @@
 	"listHeading": "SMW Artists",
 	"songsHeading": "{name}’s Songs",
 	"videosHeading": "{name}’s Videos",
-	"seeAlsoHeading": "See also"
+	"seeAlsoHeading": "See also",
+	"backLabel": "All artists"
 }

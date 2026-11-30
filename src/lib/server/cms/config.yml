@@ -437,6 +437,7 @@ collections:
           - { name: songsHeading, label: Songs heading (artist pages), widget: string, hint: "{name} is replaced with the artist's name, e.g. {name}’s Songs." }
           - { name: videosHeading, label: Videos heading (artist pages), widget: string, hint: "{name} is replaced with the artist's name." }
           - { name: seeAlsoHeading, label: Other artists heading (artist pages), widget: string }
+          - { name: backLabel, label: Back link text (artist pages), widget: string, hint: Link at the top of each artist's page back to the Artists page. }
 
       - name: news
         label: News & Updates page
