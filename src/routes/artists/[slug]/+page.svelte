@@ -19,11 +19,10 @@
 	<meta name="description" content="{artist.name} on {site.name}: biography, songs and videos." />
 </svelte:head>
 
-<PageHeading title={page.title} subtitle={artist.name} />
+<PageHeading title={page.title} subtitle={artist.name} back={{ href: '/artists', label: page.backLabel }} />
 
 <!-- Figma (Prototype → ARTISTS, artist page): photo with name and socials, bio, songs, videos, see also. -->
 <section class="profile-wrap" aria-label={artist.name}>
-	<div class="back-row"><a class="back" href="/artists">← {page.backLabel}</a></div>
 	<div class="profile">
 		<div class="hero">
 			<img src={artist.portrait} alt={artist.name} width="500" height="760" style={frameStyle(artist.portraitFraming)} />
@@ -79,22 +78,6 @@
 		padding: 32px var(--gutter);
 	}
 
-	/* Same back link as on news articles, lined up with the page content. */
-	.back-row {
-		max-width: var(--content);
-		margin: 0 auto 24px;
-	}
-
-	.back {
-		font-family: var(--font-heading);
-		font-weight: 500;
-		font-size: 16px;
-		color: var(--red-text);
-	}
-
-	.back:hover {
-		text-decoration: underline;
-	}
 
 	.profile {
 		display: grid;
@@ -203,11 +186,6 @@
 			padding: 0 0 8px;
 		}
 
-		/* The photo runs edge to edge, so the link keeps the page gutter. */
-		.back-row {
-			margin: 0;
-			padding: 20px var(--gutter);
-		}
 
 		.profile {
 			gap: 32px;

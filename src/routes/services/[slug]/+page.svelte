@@ -15,7 +15,11 @@
 	<meta name="description" content={service.description} />
 </svelte:head>
 
-<PageHeading title={aboutPage.servicePageTitle} subtitle={service.title} />
+<PageHeading
+	title={aboutPage.servicePageTitle}
+	subtitle={service.title}
+	back={{ href: '/about#services-heading', label: aboutPage.serviceBackLabel }}
+/>
 
 <section class="section">
 	<div class="service">

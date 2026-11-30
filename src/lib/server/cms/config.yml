@@ -396,6 +396,7 @@ collections:
           - { name: servicesHeading, label: Services heading, widget: string }
           - { name: teamHeading, label: Team heading, widget: string }
           - { name: servicePageTitle, label: Service pages title, widget: string, hint: Big title on each service's own page. }
+          - { name: serviceBackLabel, label: Back link text (service pages), widget: string, hint: Link at the top of each service's own page back to the services on the About page. }
 
       - name: music
         label: Music page (Music + Videos)
@@ -437,7 +438,7 @@ collections:
           - { name: songsHeading, label: Songs heading (artist pages), widget: string, hint: "{name} is replaced with the artist's name, e.g. {name}’s Songs." }
           - { name: videosHeading, label: Videos heading (artist pages), widget: string, hint: "{name} is replaced with the artist's name." }
           - { name: seeAlsoHeading, label: Other artists heading (artist pages), widget: string }
-          - { name: backLabel, label: Back link text (artist pages), widget: string, hint: Link at the top of each artist's page back to the Artists page. }
+          - { name: backLabel, label: Back link text (artist pages), widget: string, hint: Shown in the page header of each artist's page, linking back to the Artists page. }
 
       - name: news
         label: News & Updates page
@@ -446,7 +447,7 @@ collections:
         fields:
           - { name: title, label: Page title, widget: string }
           - { name: subtitle, label: Subtitle, widget: string }
-          - { name: backLabel, label: Back link text (on articles), widget: string }
+          - { name: backLabel, label: Back link text (on articles), widget: string, hint: Shown in the page header of each article, linking back to the News page. }
 
       - name: contact
         label: Contact page

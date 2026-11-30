@@ -574,7 +574,8 @@ export const aboutPage = page('about', [
 	'vision',
 	'servicesHeading',
 	'teamHeading',
-	'servicePageTitle'
+	'servicePageTitle',
+	'serviceBackLabel'
 ] as const);
 
 export const releasesPage = page('releases', ['title', 'subtitle', 'description'] as const);
