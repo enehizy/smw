@@ -158,7 +158,7 @@
 
 	.others {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(min(100%, 187px), 1fr));
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
 		gap: 16px;
 		margin: 0;
 		padding: 0;

@@ -2,7 +2,12 @@
   "name": "Finesse",
   "order": 3,
   "portrait": "/images/artist-finesse.jpg",
-  "socials": {},
-  "bio": "",
+  "socials": {
+    "instagram": "https://www.instagram.com",
+    "youtube": "https://www.youtube.com",
+    "tiktok": "https://www.tiktok.com",
+    "x": "https://x.com"
+  },
+  "bio": "Finesse is a rapper and performer from Port Harcourt with a sharp pen and an ear for catchy hooks. His verses switch between English and Pidgin, mixing witty wordplay with stories of growing up and chasing big dreams.\n\nAfter building a following through street freestyles and campus shows, he signed with Slesh Music Worldwide to take his music further. He is currently recording new music with producers across Lagos and Accra.\n\nFans know Finesse for high-energy performances and lyrics that stay with you long after the beat drops.",
   "cardFraming": "100 50 8"
 }

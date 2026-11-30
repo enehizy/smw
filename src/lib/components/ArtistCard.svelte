@@ -59,6 +59,15 @@
 		font-size: 20px;
 	}
 
+	/* Larger cards on wide screens get a larger name. */
+	@media (min-width: 900px) {
+		.large .band {
+			padding: 14px 24px;
+			font-size: 32px;
+			line-height: 44px;
+		}
+	}
+
 	@media (prefers-reduced-motion: reduce) {
 		img {
 			transition: none;

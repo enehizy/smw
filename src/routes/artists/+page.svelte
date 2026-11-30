@@ -32,8 +32,9 @@
 
 	.cards {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
-		gap: 16px 24px;
+		/* Two large cards per row on desktop, one per row on phones. */
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 480px), 1fr));
+		gap: 24px;
 		margin: 0;
 		padding: 0;
 		list-style: none;
