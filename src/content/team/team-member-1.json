@@ -2,10 +2,6 @@
   "name": "Kelechi C. Eshegbe",
   "role": "General Manager",
   "photo": "/images/uploads/lw merch.jpg",
-  "photoFraming": {
-    "zoom": 190,
-    "x": 90,
-    "y": 40
-  },
+  "photoFraming": "205 88 35",
   "order": 2
 }
