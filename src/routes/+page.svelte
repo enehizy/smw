@@ -69,7 +69,10 @@
 </section>
 
 <section class="section stack" aria-labelledby="artists-heading" aria-roledescription="carousel">
-	<h2 id="artists-heading" class="section-heading">{home.artistsHeading}</h2>
+	<div class="row">
+		<h2 id="artists-heading" class="section-heading">{home.artistsHeading}</h2>
+		<a class="link" href="/artists">{home.viewAllLabel}</a>
+	</div>
 	<div
 		class="slider"
 		role="group"

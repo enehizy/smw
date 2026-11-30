@@ -183,7 +183,7 @@
 	/* Phones: the photo runs edge to edge (as in the design); the bio keeps the page padding. */
 	@media (max-width: 600px) {
 		.profile-wrap {
-			padding: 0 0 8px;
+			padding: 20px 0 8px;
 		}
 
 		.profile {
