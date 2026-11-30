@@ -59,9 +59,14 @@
 		font-size: 20px;
 	}
 
-	/* Larger cards on wide screens get a larger name. */
+	/* On wide screens both sizes use the wide card shape and a larger name. */
 	@media (min-width: 900px) {
-		.large .band {
+		.small {
+			aspect-ratio: 376 / 184;
+			border-radius: 15px;
+		}
+
+		.artist-card .band {
 			padding: 14px 24px;
 			font-size: 32px;
 			line-height: 44px;

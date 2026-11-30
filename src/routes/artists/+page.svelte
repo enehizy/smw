@@ -32,11 +32,17 @@
 
 	.cards {
 		display: grid;
-		/* Two large cards per row on desktop, one per row on phones. */
-		grid-template-columns: repeat(auto-fill, minmax(min(100%, 480px), 1fr));
+		/* One card per row on phones, two filling the width from tablet up. */
+		grid-template-columns: minmax(0, 1fr);
 		gap: 24px;
-		margin: 0;
+		margin-block: 0; /* keep the page's centring (margin-inline: auto) */
 		padding: 0;
 		list-style: none;
+	}
+
+	@media (min-width: 700px) {
+		.cards {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
 	}
 </style>

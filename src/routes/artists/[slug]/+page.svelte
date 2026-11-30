@@ -158,9 +158,10 @@
 
 	.others {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+		/* Two per row, filling the width (as in the design). */
+		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: 16px;
-		margin: 0;
+		margin-block: 0; /* keep the page's centring (margin-inline: auto) */
 		padding: 0;
 		list-style: none;
 	}
