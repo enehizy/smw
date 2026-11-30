@@ -22,6 +22,8 @@ export type Release = {
 	/** One link for all platforms (smart link such as lnk.to / vyd.co, or a YouTube link). */
 	link: string;
 	links: Partial<Record<StreamingPlatform, string>>;
+	/** Label artists (by artist file name) whose pages list this; see `byArtist()`. */
+	artistSlugs: string[];
 };
 
 export type Video = {
@@ -31,6 +33,7 @@ export type Video = {
 	youtube: string;
 	youtubeId: string | null;
 	date: string;
+	artistSlugs: string[];
 };
 
 export type NewsItem = {
@@ -161,6 +164,10 @@ function linkUrl(value: unknown): string {
 	return /^https?:\/\//.test(url) ? url : '';
 }
 
+/** Artist file names picked in a "Label artists" field (one or several). */
+const slugList = (v: unknown) =>
+	(Array.isArray(v) ? v : typeof v === 'string' ? [v] : []).map(text).filter(Boolean);
+
 const byDateDesc = (a: { date: string }, b: { date: string }) => b.date.localeCompare(a.date);
 
 /** Accepts youtu.be, youtube.com/watch?v=, /shorts/, /embed/ and /live/ links, or a bare 11-character ID. */
@@ -196,7 +203,8 @@ export const releases: Release[] = itemList<Release>(
 			cover: text(data.cover),
 			date: text(data.date),
 			link: cleanUrl(data.link),
-			links
+			links,
+			artistSlugs: slugList(data.labelArtists)
 		};
 	},
 	(r) => r.title && r.cover,
@@ -214,7 +222,8 @@ export const videos: Video[] = itemList<Video>(
 			artists: text(data.artists),
 			youtube,
 			youtubeId: youtubeId(youtube),
-			date: text(data.date)
+			date: text(data.date),
+			artistSlugs: slugList(data.labelArtists)
 		};
 	},
 	(v) => v.title && v.youtubeId,
@@ -261,6 +270,8 @@ export type Artist = {
 	/** Tall photo for the Artists page profile. */
 	portrait: string;
 	portraitFraming: Framing;
+	/** How the portrait sits in the wide card on the Artists page. */
+	cardFraming: Framing;
 	/** Wide photo for the home page slider (falls back to the portrait). */
 	banner: string;
 	bannerFraming: Framing;
@@ -282,6 +293,8 @@ export const artists: Artist[] = itemList(
 			order: Number(data.order) || 999,
 			portrait,
 			portraitFraming: toFraming(data.portraitFraming),
+			// Wide cards show the top of a tall portrait (the face) unless framed otherwise.
+			cardFraming: toFraming(data.cardFraming, { y: 25 }),
 			banner: text(data.banner) || portrait,
 			// An artist without a home page photo shows the portrait there, framed the same way.
 			bannerFraming: toFraming(text(data.banner) ? data.bannerFraming : data.portraitFraming),
@@ -566,7 +579,31 @@ export const aboutPage = page('about', [
 
 export const releasesPage = page('releases', ['title', 'subtitle', 'description'] as const);
 export const videosPage = page('videos', ['title', 'subtitle', 'description'] as const);
-export const artistsPage = page('artists', ['title', 'subtitle', 'musicHeading', 'videosHeading'] as const);
+export const artistsPage = page('artists', [
+	'title',
+	'subtitle',
+	'listHeading',
+	'songsHeading',
+	'videosHeading',
+	'seeAlsoHeading'
+] as const);
+
+/** "{name}'s Songs" → "Big Slesh's Songs". */
+export const forArtist = (template: string, artist: Artist) => template.replaceAll('{name}', artist.name);
+
+const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * An artist's releases or videos: those that pick the artist under "Label artists", plus any
+ * without that field whose credit names the artist (e.g. "Big Slesh ft. Kiiwii"), so older
+ * entries work without editing.
+ */
+export function byArtist<T extends { artists: string; artistSlugs: string[] }>(items: T[], artist: Artist): T[] {
+	const named = new RegExp(`(^|[^\\p{L}\\p{N}])${escapeRegExp(artist.name)}($|[^\\p{L}\\p{N}])`, 'iu');
+	return items.filter((item) =>
+		item.artistSlugs.length ? item.artistSlugs.includes(artist.slug) : named.test(item.artists)
+	);
+}
 export const newsPage = page('news', ['title', 'subtitle', 'backLabel'] as const);
 export const contactPage = page('contact', [
 	'title',

@@ -3,9 +3,12 @@
 	import Icon from './Icon.svelte';
 	import Modal from './Modal.svelte';
 
-	/** Show only the newest `limit` videos (e.g. on the home page). */
-	let { limit }: { limit?: number } = $props();
-	const videos = $derived(limit ? allVideos.slice(0, limit) : allVideos);
+	/** Show only the newest `limit` videos (e.g. on the home page), or a given list (an artist's). */
+	let { limit, videos: only }: { limit?: number; videos?: Video[] } = $props();
+	const videos = $derived.by(() => {
+		const list = only ?? allVideos;
+		return limit ? list.slice(0, limit) : list;
+	});
 
 	let playing = $state<Video | null>(null);
 	let open = $state(false);

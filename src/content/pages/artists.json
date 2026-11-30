@@ -1,6 +1,8 @@
 {
 	"title": "Artists",
 	"subtitle": "Discover the talents behind our sound.",
-	"musicHeading": "Music",
-	"videosHeading": "Videos"
+	"listHeading": "SMW Artists",
+	"songsHeading": "{name}’s Songs",
+	"videosHeading": "{name}’s Videos",
+	"seeAlsoHeading": "See also"
 }

@@ -51,7 +51,7 @@
 		<ul class="artist-track" bind:this={track} onscroll={onScroll}>
 			{#each artists as a, i (a.slug)}
 				<li aria-roledescription="slide" aria-label="{i + 1} of {artists.length}">
-					<a class="artist-card" href="/artists#{a.slug}" tabindex={i === index ? 0 : -1}>
+					<a class="artist-card" href="/artists/{a.slug}" tabindex={i === index ? 0 : -1}>
 						<img src={a.banner} alt={a.name} loading="lazy" style={frameStyle(a.bannerFraming)} />
 						<span class="artist-name">{a.name.toUpperCase()}</span>
 					</a>
