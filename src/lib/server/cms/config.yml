@@ -235,7 +235,7 @@ collections:
         widget: image
         hint: Tall photo for the Artists page (about 500 × 760).
       - { name: portraitFraming, label: Portrait framing, widget: framing, required: false, hint: Tap or drag on the photo to mark the part that must stay in view, and zoom in with the slider. Watch the preview on the right. The uploaded photo itself is not changed. }
-      - { name: cardFraming, label: Card framing, widget: framing, required: false, hint: How the portrait sits in the wide card on the Artists page. Tap or drag to keep the face in view. }
+      - { name: cardFraming, label: Card framing, widget: framing, required: false, hint: How the portrait sits in the wide card on the Artists page, and in the home page slider when there is no home page photo. Tap or drag to keep the face in view. }
       - name: banner
         label: Home page photo
         widget: image

@@ -296,8 +296,9 @@ export const artists: Artist[] = itemList(
 			// Wide cards show the top of a tall portrait (the face) unless framed otherwise.
 			cardFraming: toFraming(data.cardFraming, { y: 25 }),
 			banner: text(data.banner) || portrait,
-			// An artist without a home page photo shows the portrait there, framed the same way.
-			bannerFraming: toFraming(text(data.banner) ? data.bannerFraming : data.portraitFraming),
+			// An artist without a home page photo shows the portrait there, framed like the wide
+			// card on the Artists page (which keeps the face in view).
+			bannerFraming: text(data.banner) ? toFraming(data.bannerFraming) : toFraming(data.cardFraming, { y: 25 }),
 			socials: socialPlatforms
 				.map((p) => ({ name: p.label, icon: p.key as IconName, href: cleanUrl(raw[p.key]) }))
 				.filter((s) => s.href),
