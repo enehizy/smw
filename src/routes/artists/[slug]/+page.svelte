@@ -180,10 +180,10 @@
 		}
 	}
 
-	/* Phones: a tall photo inside the page's side padding. */
+	/* Phones: the photo runs edge to edge (as in the design); the bio keeps the page padding. */
 	@media (max-width: 600px) {
 		.profile-wrap {
-			padding: 24px var(--gutter) 8px;
+			padding: 0 0 8px;
 		}
 
 		.profile {
@@ -192,7 +192,11 @@
 
 		.hero {
 			max-width: none;
-			aspect-ratio: 4 / 5;
+			aspect-ratio: 440 / 756;
+		}
+
+		.bio {
+			padding-inline: var(--gutter);
 		}
 
 		.others {
