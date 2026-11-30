@@ -70,9 +70,15 @@ const teamLinkStyle = `
 	#smw-team:focus-visible { outline: 2px solid #b71c2c; outline-offset: 2px; }
 	#smw-team svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2;
 		stroke-linecap: round; stroke-linejoin: round; }
+	/* Phones: just a small red icon, like the bar's other icon buttons; the label stays for screen readers. */
 	@media (width < 768px) {
-		#smw-team.in-bar { width: 32px; padding: 0; justify-content: center; margin-inline-end: 4px; }
-		#smw-team.in-bar span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+		#smw-team { width: 40px; height: 40px; padding: 0; justify-content: center; }
+		#smw-team span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+		#smw-team.in-bar { width: 28px; height: 28px; margin-inline-end: 2px; border-color: transparent;
+			background: transparent; color: #b71c2c; }
+		#smw-team.in-bar:hover { background: rgb(183 28 44 / 0.1); border-color: transparent; }
+		#smw-team.in-bar svg { width: 18px; height: 18px; }
+		:root[data-theme='dark'] #smw-team.in-bar { color: #ff7a86; }
 	}
 	@media print { #smw-team { display: none; } }
 `;
