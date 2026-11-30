@@ -1,5 +1,5 @@
 import { error, json, redirect } from '@sveltejs/kit';
-import { hasSession } from '#lib/server/admin-session.ts';
+import { requireMember } from '#lib/server/admin-session.ts';
 import { installationToken, REPO_NAME, REPO_OWNER } from '#lib/server/github-app.ts';
 import type { RequestHandler } from './$types';
 
@@ -41,7 +41,7 @@ const handler: RequestHandler = async ({ cookies, params, request, url }) => {
 	// Links like "view on GitHub" are built from api_root; send those to github.com.
 	if (!path.startsWith('/api/')) redirect(302, `https://github.com${path}${url.search}`, { external: true });
 
-	if (!hasSession(cookies)) error(401, 'Not signed in.');
+	await requireMember(cookies);
 
 	let target: string;
 	if (path === '/api/graphql') {

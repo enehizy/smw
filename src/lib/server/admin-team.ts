@@ -1,0 +1,162 @@
+import { randomBytes } from 'node:crypto';
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { dirname } from 'node:path';
+
+// The admin team: who may sign in to /admin and their passkeys. Only *public* keys are stored
+// (a passkey's private key never leaves the person's device), so this list holds no secrets.
+//
+// Storage: a JSON file outside the repo (.data/, git-ignored). This suits local testing and a
+// server with a persistent disk; serverless hosts need a database or KV store instead, which is
+// the one thing to swap here before going live.
+
+export type Passkey = {
+	/** Credential ID (base64url). */
+	id: string;
+	/** COSE public key (base64url). */
+	publicKey: string;
+	counter: number;
+	transports?: string[];
+	createdAt: string;
+	lastUsedAt?: string;
+};
+
+export type Member = {
+	id: string;
+	name: string;
+	role: 'owner' | 'editor';
+	createdAt: string;
+	passkeys: Passkey[];
+};
+
+export type Invite = {
+	/** Random token in the invite link. */
+	token: string;
+	name: string;
+	createdBy: string;
+	expiresAt: string;
+	usedAt?: string;
+};
+
+type Team = { members: Member[]; invites: Invite[] };
+
+const FILE = '.data/admin-team.json';
+const INVITE_HOURS = 24;
+
+async function load(): Promise<Team> {
+	try {
+		const team = JSON.parse(await readFile(FILE, 'utf8')) as Partial<Team>;
+		return { members: team.members ?? [], invites: team.invites ?? [] };
+	} catch {
+		return { members: [], invites: [] };
+	}
+}
+
+// Writes go through a queue so two requests can't overwrite each other's changes.
+let queue: Promise<unknown> = Promise.resolve();
+function update<T>(change: (team: Team) => T): Promise<T> {
+	const run = queue.then(async () => {
+		const team = await load();
+		const result = change(team);
+		await mkdir(dirname(FILE), { recursive: true });
+		await writeFile(`${FILE}.tmp`, JSON.stringify(team, null, 2));
+		await rename(`${FILE}.tmp`, FILE);
+		return result;
+	});
+	queue = run.catch(() => undefined);
+	return run;
+}
+
+export const newId = () => randomBytes(16).toString('base64url');
+
+export async function members() {
+	return (await load()).members;
+}
+
+export async function memberById(id: string) {
+	return (await load()).members.find((m) => m.id === id) ?? null;
+}
+
+export async function hasMembers() {
+	return (await load()).members.length > 0;
+}
+
+/** The member and passkey a credential ID belongs to. */
+export async function findPasskey(credentialId: string) {
+	for (const member of (await load()).members) {
+		const passkey = member.passkeys.find((p) => p.id === credentialId);
+		if (passkey) return { member, passkey };
+	}
+	return null;
+}
+
+export function addMember(member: Member) {
+	return update((team) => {
+		team.members.push(member);
+	});
+}
+
+export function addPasskey(memberId: string, passkey: Passkey) {
+	return update((team) => {
+		team.members.find((m) => m.id === memberId)?.passkeys.push(passkey);
+	});
+}
+
+export function touchPasskey(credentialId: string, counter: number) {
+	return update((team) => {
+		for (const m of team.members) {
+			const p = m.passkeys.find((x) => x.id === credentialId);
+			if (p) {
+				p.counter = counter;
+				p.lastUsedAt = new Date().toISOString();
+			}
+		}
+	});
+}
+
+export function removeMember(id: string) {
+	return update((team) => {
+		const before = team.members.length;
+		// The owner can't be removed (that would lock everyone out).
+		team.members = team.members.filter((m) => m.id !== id || m.role === 'owner');
+		return team.members.length < before;
+	});
+}
+
+export function createInvite(name: string, createdBy: string) {
+	return update((team) => {
+		const invite: Invite = {
+			token: randomBytes(24).toString('base64url'),
+			name,
+			createdBy,
+			expiresAt: new Date(Date.now() + INVITE_HOURS * 3600_000).toISOString()
+		};
+		team.invites = team.invites.filter((i) => !i.usedAt && Date.parse(i.expiresAt) > Date.now());
+		team.invites.push(invite);
+		return invite;
+	});
+}
+
+/** Invites that are still open (not used, not expired). */
+export async function openInvites() {
+	return (await load()).invites.filter((i) => !i.usedAt && Date.parse(i.expiresAt) > Date.now());
+}
+
+export async function openInvite(token: string) {
+	return (await openInvites()).find((i) => i.token === token) ?? null;
+}
+
+export function cancelInvite(token: string) {
+	return update((team) => {
+		team.invites = team.invites.filter((i) => i.token !== token);
+	});
+}
+
+/** Marks an invite used, once. Returns false if it was already used or has expired. */
+export function useInvite(token: string) {
+	return update((team) => {
+		const invite = team.invites.find((i) => i.token === token);
+		if (!invite || invite.usedAt || Date.parse(invite.expiresAt) <= Date.now()) return false;
+		invite.usedAt = new Date().toISOString();
+		return true;
+	});
+}

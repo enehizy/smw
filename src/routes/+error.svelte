@@ -74,15 +74,6 @@
 		gap: 16px;
 	}
 
-	.btn-outline {
-		background: transparent;
-		border-color: var(--red);
-		color: var(--red-text);
-	}
-
-	.btn-outline:hover {
-		background: var(--blush);
-	}
 
 	nav {
 		display: grid;
