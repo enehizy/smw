@@ -3,5 +3,6 @@
 	"subtitle": "Explore latest releases and the sounds shaping our identity.",
 	"description": "Releases and videos from the Slesh Music Worldwide catalogue.",
 	"musicHeading": "Music",
-	"videosHeading": "Videos"
+	"videosHeading": "Videos",
+	"backLabel": "Home"
 }

@@ -377,6 +377,8 @@ export type MusicPage = {
 	description: string;
 	musicHeading: string;
 	videosHeading: string;
+	/** Header link back to the home page. */
+	backLabel: string;
 };
 
 // ---------------------------------------------------------------------------
@@ -448,7 +450,8 @@ export const musicPage: MusicPage = fileContent(
 		subtitle: text(data.subtitle),
 		description: text(data.description) || 'Releases and videos from the Slesh Music Worldwide catalogue.',
 		musicHeading: text(data.musicHeading) || 'Music',
-		videosHeading: text(data.videosHeading) || 'Videos'
+		videosHeading: text(data.videosHeading) || 'Videos',
+		backLabel: text(data.backLabel)
 	})
 );
 
@@ -578,8 +581,8 @@ export const aboutPage = page('about', [
 	'serviceBackLabel'
 ] as const);
 
-export const releasesPage = page('releases', ['title', 'subtitle', 'description'] as const);
-export const videosPage = page('videos', ['title', 'subtitle', 'description'] as const);
+export const releasesPage = page('releases', ['title', 'subtitle', 'description', 'backLabel'] as const);
+export const videosPage = page('videos', ['title', 'subtitle', 'description', 'backLabel'] as const);
 export const artistsPage = page('artists', [
 	'title',
 	'subtitle',

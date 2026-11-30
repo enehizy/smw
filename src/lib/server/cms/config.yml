@@ -408,6 +408,7 @@ collections:
           - { name: musicHeading, label: Music section heading, widget: string }
           - { name: videosHeading, label: Videos section heading, widget: string }
           - { name: description, label: Google description, widget: text, hint: The line Google shows under the page title in search results. }
+          - { name: backLabel, label: Back link text, widget: string, required: false, hint: Shown in the page header, linking back to the home page. Leave empty to hide it. }
 
       - name: releases
         label: Music only page ("View all" from Latest Music)
@@ -417,6 +418,7 @@ collections:
           - { name: title, label: Page title, widget: string }
           - { name: subtitle, label: Subtitle, widget: string }
           - { name: description, label: Google description, widget: text, hint: The line Google shows under the page title in search results. }
+          - { name: backLabel, label: Back link text, widget: string, required: false, hint: Shown in the page header, linking back to the home page. Leave empty to hide it. }
 
       - name: videos
         label: Videos page
@@ -426,6 +428,7 @@ collections:
           - { name: title, label: Page title, widget: string }
           - { name: subtitle, label: Subtitle, widget: string }
           - { name: description, label: Google description, widget: text, hint: The line Google shows under the page title in search results. }
+          - { name: backLabel, label: Back link text, widget: string, required: false, hint: Shown in the page header, linking back to the home page. Leave empty to hide it. }
 
       - name: artists
         label: Artists page (and each artist's page)
