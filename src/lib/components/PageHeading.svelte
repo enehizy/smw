@@ -1,13 +1,18 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
+
 	let {
 		title,
 		subtitle,
-		back
+		back,
+		action
 	}: {
 		title: string;
 		subtitle: string;
 		/** Detail pages (an article, an artist, a service): link back to their overview page. */
 		back?: { href: string; label: string };
+		/** Optional button on the right of the band (e.g. "Open content manager" on the admin team page). */
+		action?: Snippet;
 	} = $props();
 	// Keep "&" with the word before it, so "News & Updates" wraps as "News &" / "Updates" on phones.
 	const display = $derived(title.replace(/ & /g, '\u00a0& '));
@@ -19,6 +24,7 @@
 			<h1>{display}</h1>
 			<span class="divider" aria-hidden="true"></span>
 			<p>{subtitle}</p>
+			{#if action}<div class="action">{@render action()}</div>{/if}
 		</div>
 	</div>
 </header>
@@ -63,6 +69,10 @@
 		align-items: center;
 		gap: 24px;
 		min-height: 60px;
+	}
+
+	.action {
+		margin-left: auto;
 	}
 
 	h1 {
@@ -110,7 +120,14 @@
 		}
 
 		.inner {
+			flex-wrap: wrap;
 			gap: 16px;
+		}
+
+		/* Phones: the button drops onto its own row under the title. */
+		.action {
+			flex-basis: 100%;
+			margin-left: 0;
 		}
 
 		.back-row {

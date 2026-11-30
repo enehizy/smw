@@ -163,6 +163,17 @@ p {
 	transform: translateY(1px);
 }
 
+/* Secondary button: outlined in the accent colour. */
+.btn-outline {
+	background: transparent;
+	border-color: var(--red);
+	color: var(--red-text);
+}
+
+.btn-outline:hover {
+	background: var(--blush);
+}
+
 .btn:disabled {
 	opacity: 0.6;
 	cursor: progress;
@@ -283,5 +294,53 @@ p {
 @media (max-width: 600px) {
 	.field {
 		font-size: 16px;
+	}
+}
+
+/* Admin screens (/admin/login, setup, join, team): cards centred under the page heading band. */
+.admin-stage {
+	display: grid;
+	gap: 24px;
+	padding: 48px var(--gutter) 72px;
+}
+
+.btn.block {
+	width: 100%;
+}
+
+.form-label {
+	font-family: var(--font-heading);
+	font-weight: 600;
+	font-size: 15px;
+	color: var(--ink);
+}
+
+.form-field {
+	display: grid;
+	gap: 6px;
+}
+
+.status {
+	margin-block: 0; /* inside page sections, keep their centring */
+	padding: 12px 14px;
+	border-radius: var(--radius);
+	background: var(--blush);
+	font-size: 15px;
+	line-height: 22px;
+	color: var(--ink);
+}
+
+.status.success {
+	background: rgb(52 199 89 / 0.12);
+}
+
+.status.error {
+	background: rgb(183 28 44 / 0.1);
+	color: var(--red-text);
+}
+
+@media (max-width: 600px) {
+	.admin-stage {
+		padding-block: 24px 48px;
 	}
 }

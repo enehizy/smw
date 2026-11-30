@@ -1,14 +1,14 @@
 import { error } from '@sveltejs/kit';
 import config from '#lib/server/cms/config.yml?raw';
-import { hasSession } from '#lib/server/admin-session.ts';
+import { requireMember } from '#lib/server/admin-session.ts';
 import type { RequestHandler } from './$types';
 
 export const prerender = false;
 
 // The CMS config, with `api_root` pointing the CMS at this site's GitHub proxy.
 // Sveltia requires an absolute URL, so it's added per request from the site's own origin.
-export const GET: RequestHandler = ({ cookies, url }) => {
-	if (!hasSession(cookies)) error(401, 'Not signed in.');
+export const GET: RequestHandler = async ({ cookies, url }) => {
+	await requireMember(cookies);
 
 	const body = config.replace(
 		/^(\s+)branch: main$/m,

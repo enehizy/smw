@@ -1,5 +1,5 @@
 import { redirect } from '@sveltejs/kit';
-import { hasSession } from '#lib/server/admin-session.ts';
+import { getMember } from '#lib/server/admin-session.ts';
 import { site } from '#lib/content.ts';
 import type { RequestHandler } from './$types';
 
@@ -50,6 +50,37 @@ const splashStyle = `
 	}
 	@keyframes smw-spin { to { transform: rotate(360deg); } }
 	@media (prefers-reduced-motion: reduce) { #smw-splash .spin { animation-duration: 2.4s; } }
+`;
+
+// A small way back to the team page (invites, passkeys, sign out): the CMS has no menu slot for
+// our own links, so it floats in the bottom-left corner, out of the way of the editor's buttons.
+const teamLinkStyle = `
+	#smw-team {
+		--bg: #ffffff; --ink: #121212; --line: #e2e2e2;
+		position: fixed; left: 16px; bottom: 16px; z-index: 1000;
+		display: inline-flex; align-items: center; gap: 6px;
+		padding: 7px 12px 7px 10px; border: 1px solid var(--line); border-radius: 999px;
+		background: var(--bg); color: var(--ink); text-decoration: none;
+		font: 600 12px/16px 'Montserrat', system-ui, sans-serif; letter-spacing: 0.02em;
+		box-shadow: 0 4px 16px rgb(0 0 0 / 0.08);
+		transition: border-color 0.15s ease, color 0.15s ease;
+	}
+	@media (prefers-color-scheme: dark) {
+		#smw-team { --bg: #1e1e1e; --ink: #f3f3f3; --line: #333333; }
+	}
+	:root[data-theme='light'] #smw-team { --bg: #ffffff; --ink: #121212; --line: #e2e2e2; }
+	:root[data-theme='dark'] #smw-team { --bg: #1e1e1e; --ink: #f3f3f3; --line: #333333; }
+	#smw-team:hover, #smw-team:focus-visible { border-color: #b71c2c; color: #b71c2c; }
+	#smw-team svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2;
+		stroke-linecap: round; stroke-linejoin: round; }
+	@media print { #smw-team { display: none; } }
+`;
+
+const teamLink = `
+	<a id="smw-team" href="/admin/team" title="Team access, passkeys and sign out">
+		<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 9a7 7 0 0 1 14 0m1-9a3 3 0 1 0 0-6m2 15a6 6 0 0 0-3.5-5.4" /></svg>
+		Team
+	</a>
 `;
 
 const splashScript = `
@@ -155,7 +186,7 @@ const page = `<!doctype html>
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 		<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500&family=Montserrat:wght@600&display=swap" rel="stylesheet" />
 		<link href="/admin/config.yml" type="application/yaml" rel="cms-config-url" />
-		<style>${splashStyle}</style>
+		<style>${splashStyle}${teamLinkStyle}</style>
 		<script>${bootstrap}</script>
 		<script src="${SVELTIA}" type="module"></script>
 		<script type="module">${previewScript}</script>
@@ -169,11 +200,12 @@ const page = `<!doctype html>
 			<p>Loading content manager…</p>
 		</div>
 		<script>${splashScript}</script>
+		${teamLink}
 	</body>
 </html>`;
 
-export const GET: RequestHandler = ({ cookies }) => {
-	if (!hasSession(cookies)) redirect(303, '/admin/login');
+export const GET: RequestHandler = async ({ cookies }) => {
+	if (!(await getMember(cookies))) redirect(303, '/admin/login');
 
 	return new Response(page, {
 		headers: {

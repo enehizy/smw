@@ -1,20 +1,21 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import type { Cookies } from '@sveltejs/kit';
-import { ADMIN_PASSWORD, GITHUB_APP_PRIVATE_KEY } from '$app/env/private';
+import { error, type Cookies } from '@sveltejs/kit';
+import { ADMIN_SETUP_CODE, GITHUB_APP_PRIVATE_KEY } from '$app/env/private';
+import { memberById, type Member } from './admin-team.ts';
 
-// Editors sign in to /admin with ADMIN_PASSWORD and get a signed, httpOnly session cookie.
-// The signature key is derived from the password, so changing ADMIN_PASSWORD signs everyone out.
+// Editors sign in to /admin with a passkey (see /admin/passkey/*) and get a signed, httpOnly
+// session cookie naming who they are. Every check looks the person up in the team list, so
+// removing someone signs them out at once. Cookies are signed with a key derived from
+// ADMIN_SETUP_CODE and the GitHub App key; changing either signs everyone out.
 
-const COOKIE = 'smw_admin';
-const MAX_AGE = 60 * 60 * 12; // 12 hours
+const SESSION = 'smw_admin';
+const SESSION_MAX_AGE = 60 * 60 * 12; // 12 hours
 
 function signingKey() {
-	return `${ADMIN_PASSWORD}\0${GITHUB_APP_PRIVATE_KEY ?? ''}`;
+	return `smw-admin\0${ADMIN_SETUP_CODE ?? ''}\0${GITHUB_APP_PRIVATE_KEY ?? ''}`;
 }
 
-function sign(value: string) {
-	return createHmac('sha256', signingKey()).update(value).digest('base64url');
-}
+const sign = (value: string) => createHmac('sha256', signingKey()).update(value).digest('base64url');
 
 function safeEqual(a: string, b: string) {
 	// Compare fixed-length digests so neither the content nor the length leaks through timing.
@@ -23,29 +24,58 @@ function safeEqual(a: string, b: string) {
 	return timingSafeEqual(ha, hb);
 }
 
-export function checkPassword(input: string) {
-	return !!ADMIN_PASSWORD && safeEqual(input, ADMIN_PASSWORD);
+/** Admin sign-in is set up on this server (the setup code exists). */
+export const adminConfigured = () => !!ADMIN_SETUP_CODE;
+
+export function checkSetupCode(input: string) {
+	return !!ADMIN_SETUP_CODE && safeEqual(input.trim(), ADMIN_SETUP_CODE);
 }
 
-export function startSession(cookies: Cookies) {
-	const expires = String(Math.floor(Date.now() / 1000) + MAX_AGE);
-	cookies.set(COOKIE, `${expires}.${sign(expires)}`, {
-		path: '/admin',
-		httpOnly: true,
-		secure: true,
-		sameSite: 'strict',
-		maxAge: MAX_AGE
-	});
+const cookieOptions = (maxAge: number) =>
+	({ path: '/admin', httpOnly: true, secure: true, sameSite: 'strict', maxAge }) as const;
+
+export function startSession(cookies: Cookies, memberId: string) {
+	const value = `${memberId}.${Math.floor(Date.now() / 1000) + SESSION_MAX_AGE}`;
+	cookies.set(SESSION, `${value}.${sign(value)}`, cookieOptions(SESSION_MAX_AGE));
 }
 
 export function endSession(cookies: Cookies) {
-	cookies.delete(COOKIE, { path: '/admin' });
+	cookies.delete(SESSION, { path: '/admin' });
 }
 
-export function hasSession(cookies: Cookies) {
-	if (!ADMIN_PASSWORD) return false;
-	const [expires, signature] = (cookies.get(COOKIE) ?? '').split('.');
-	if (!expires || !signature) return false;
-	if (Number(expires) * 1000 < Date.now()) return false;
-	return safeEqual(signature, sign(expires));
+/** The signed-in team member, or null. */
+export async function getMember(cookies: Cookies): Promise<Member | null> {
+	if (!adminConfigured()) return null;
+	const [memberId, expires, signature] = (cookies.get(SESSION) ?? '').split('.');
+	if (!memberId || !expires || !signature) return null;
+	if (Number(expires) * 1000 < Date.now()) return null;
+	if (!safeEqual(signature, sign(`${memberId}.${expires}`))) return null;
+	return memberById(memberId);
+}
+
+/** For endpoints: the signed-in member, or a 401 error. */
+export async function requireMember(cookies: Cookies): Promise<Member> {
+	const member = await getMember(cookies);
+	if (!member) error(401, 'Not signed in.');
+	return member;
+}
+
+// Short-lived signed values in a cookie, e.g. the passkey challenge between the two steps of a
+// sign-in. Read once: taking the value deletes the cookie.
+export function setSigned(cookies: Cookies, name: string, payload: unknown, minutes: number) {
+	const body = Buffer.from(JSON.stringify({ p: payload, e: Date.now() + minutes * 60_000 })).toString('base64url');
+	cookies.set(name, `${body}.${sign(`${name}.${body}`)}`, cookieOptions(minutes * 60));
+}
+
+export function takeSigned<T>(cookies: Cookies, name: string): T | null {
+	const raw = cookies.get(name) ?? '';
+	cookies.delete(name, { path: '/admin' });
+	const [body, signature] = raw.split('.');
+	if (!body || !signature || !safeEqual(signature, sign(`${name}.${body}`))) return null;
+	try {
+		const { p, e } = JSON.parse(Buffer.from(body, 'base64url').toString('utf8'));
+		return Date.now() < e ? (p as T) : null;
+	} catch {
+		return null;
+	}
 }

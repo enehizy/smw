@@ -7,6 +7,9 @@
 	import Logo from './Logo.svelte';
 	import ThemeToggle from './ThemeToggle.svelte';
 
+	/** Admin screens: just the logo and the theme switch, no site navigation. */
+	let { minimal = false }: { minimal?: boolean } = $props();
+
 	let open = $state(false);
 	let panel: HTMLElement | undefined = $state();
 	let toggle: HTMLButtonElement | undefined = $state();
@@ -47,6 +50,7 @@
 	<div class="inner">
 		<Logo />
 
+		{#if !minimal}
 		<nav class="desktop-nav" aria-label="Main">
 			<ul>
 				{#each nav as item (item.href)}
@@ -61,8 +65,10 @@
 				{/each}
 			</ul>
 		</nav>
+		{/if}
 
 		<div class="actions">
+			{#if !minimal}
 			<a
 				class="shop-link"
 				class:active={isActive('/shop')}
@@ -70,9 +76,11 @@
 				aria-current={isActive('/shop') ? 'page' : undefined}
 				>{site.menu.shop}{#if shopBadge}<span class="badge">{shopBadge}</span>{/if}</a
 			>
+			{/if}
 
 			<ThemeToggle />
 
+			{#if !minimal}
 			<button
 				bind:this={toggle}
 				class="menu-toggle"
@@ -84,9 +92,11 @@
 			>
 				<span class="bars" class:open aria-hidden="true"><span></span><span></span><span></span></span>
 			</button>
+			{/if}
 		</div>
 	</div>
 
+	{#if !minimal}
 	<div bind:this={panel} id="mobile-menu" class="mobile-menu" class:open hidden={!open}>
 		<p class="menu-title">{site.menu.title}</p>
 		<nav aria-label="Mobile">
@@ -105,6 +115,7 @@
 			</ul>
 		</nav>
 	</div>
+	{/if}
 </header>
 
 <style>

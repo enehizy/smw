@@ -9,13 +9,15 @@
 	let { children }: LayoutProps = $props();
 	// The CMS live preview (/admin/preview/…) draws its own header and footer from the draft.
 	const bare = $derived(page.url.pathname.startsWith('/admin/preview/'));
+	// Admin screens (sign in, setup, invites, team) need no site navigation.
+	const admin = $derived(page.url.pathname.startsWith('/admin'));
 </script>
 
 {#if bare}
 	{@render children()}
 {:else}
 	<a class="skip-link" href="#main">Skip to content</a>
-	<Header />
+	<Header minimal={admin} />
 	<main id="main" tabindex="-1">
 		{@render children()}
 	</main>

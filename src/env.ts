@@ -24,9 +24,9 @@ export const variables = defineEnvVars({
 
 	// Content manager at /admin (see .env.example). Optional so the site starts without them;
 	// /admin explains what's missing.
-	ADMIN_PASSWORD: {
+	ADMIN_SETUP_CODE: {
 		schema: optional,
-		description: 'Password editors type to open the content manager at /admin.'
+		description: 'One-time code for setting up the first admin at /admin/setup (passkey sign-in).'
 	},
 	GITHUB_APP_ID: {
 		schema: optional,
