@@ -15,7 +15,6 @@
 
 <header class="page-heading">
 	<div class="wrap">
-		{#if back}<a class="back" href={back.href}>← {back.label}</a>{/if}
 		<div class="inner">
 			<h1>{display}</h1>
 			<span class="divider" aria-hidden="true"></span>
@@ -23,6 +22,11 @@
 		</div>
 	</div>
 </header>
+
+<!-- The back link sits just under the header band, lined up with the page content. -->
+{#if back}
+	<div class="back-row"><a class="back" href={back.href}>← {back.label}</a></div>
+{/if}
 
 <style>
 	.page-heading {
@@ -35,9 +39,14 @@
 		margin-inline: auto;
 	}
 
+	.back-row {
+		max-width: calc(var(--content) + 2 * var(--gutter));
+		margin-inline: auto;
+		padding: 24px var(--gutter) 0;
+	}
+
 	.back {
 		display: inline-block;
-		margin-bottom: 8px;
 		font-family: var(--font-heading);
 		font-weight: 500;
 		font-size: 16px;
@@ -104,10 +113,8 @@
 			gap: 16px;
 		}
 
-		.back {
-			margin-bottom: 6px;
-			font-size: 14px;
-			line-height: 20px;
+		.back-row {
+			padding-top: 20px;
 		}
 
 		h1 {
