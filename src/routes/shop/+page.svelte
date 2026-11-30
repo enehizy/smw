@@ -172,8 +172,8 @@
 		/* Keep faces in frame when a wide screen crops the photo top and bottom. */
 		object-position: 50% 38%;
 		/* Soft blur from the design so the text reads; the slight scale hides the blurred edges. */
-		filter: blur(1.5px);
-		transform: scale(1.02);
+		filter: blur(3px); /* matched to the Figma SHOP frame (its layer blur ≈ 6) */
+		transform: scale(1.03);
 	}
 
 	.announce {

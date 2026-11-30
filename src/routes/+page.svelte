@@ -5,23 +5,49 @@
 	import VideoGrid from '#lib/components/VideoGrid.svelte';
 	import EmailForm from '#lib/components/EmailForm.svelte';
 	import CallCard from '#lib/components/CallCard.svelte';
+	import { onMount } from 'svelte';
 
-	let track: HTMLUListElement | undefined = $state();
+	// Artist slider: the artists are stacked and the next one fades in over the current one.
+	// Autoplay moves on every few seconds and loops; it pauses while the slider is hovered,
+	// touched or focused and while the tab is hidden. The arrows and a swipe also fade between
+	// artists and restart the wait. Visitors who ask for reduced motion get no autoplay and no fade.
+	const AUTOPLAY_MS = 5000;
 	let index = $state(0);
-	const last = Math.max(0, artists.length - 1);
+	let hovered = $state(false);
+	let focused = $state(false);
+	let timer: ReturnType<typeof setInterval> | undefined;
 
-	function go(to: number) {
-		if (!track) return;
-		index = Math.max(0, Math.min(last, to));
-		const slide = track.children[index] as HTMLElement;
-		track.scrollTo({ left: slide.offsetLeft - track.offsetLeft, behavior: 'smooth' });
+	const go = (to: number) => (index = (to + artists.length) % artists.length);
+
+	function restartAutoplay() {
+		clearInterval(timer);
+		if (artists.length < 2 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+		timer = setInterval(() => {
+			if (!hovered && !focused && !document.hidden) go(index + 1);
+		}, AUTOPLAY_MS);
 	}
 
-	// Keep the buttons in sync when the visitor swipes instead of clicking.
-	function onScroll() {
-		if (!track) return;
-		index = Math.round(track.scrollLeft / track.clientWidth);
+	function step(to: number) {
+		go(to);
+		restartAutoplay();
 	}
+
+	// Swipe on touch screens: a clear sideways drag moves to the next or previous artist.
+	let startX: number | null = null;
+	function onPointerDown(e: PointerEvent) {
+		if (e.pointerType !== 'mouse') startX = e.clientX;
+	}
+	function onPointerUp(e: PointerEvent) {
+		if (startX === null) return;
+		const dx = e.clientX - startX;
+		startX = null;
+		if (Math.abs(dx) > 40) step(index + (dx < 0 ? 1 : -1));
+	}
+
+	onMount(() => {
+		restartAutoplay();
+		return () => clearInterval(timer);
+	});
 </script>
 
 <svelte:head>
@@ -44,23 +70,41 @@
 
 <section class="section stack" aria-labelledby="artists-heading" aria-roledescription="carousel">
 	<h2 id="artists-heading" class="section-heading">{home.artistsHeading}</h2>
-	<div class="slider">
-		<button type="button" class="slide-btn prev" aria-label="Previous artist" disabled={index === 0} onclick={() => go(index - 1)}>
-			<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
-		</button>
-		<ul class="artist-track" bind:this={track} onscroll={onScroll}>
+	<div
+		class="slider"
+		role="group"
+		onpointerenter={() => (hovered = true)}
+		onpointerleave={() => ((hovered = false), (startX = null))}
+		onpointerdown={onPointerDown}
+		onpointerup={onPointerUp}
+		onfocusin={() => (focused = true)}
+		onfocusout={(e) => (focused = e.currentTarget.contains(e.relatedTarget as Node | null))}
+	>
+		{#if artists.length > 1}
+			<button type="button" class="slide-btn prev" aria-label="Previous artist" onclick={() => step(index - 1)}>
+				<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+			</button>
+		{/if}
+		<ul class="artist-stage">
 			{#each artists as a, i (a.slug)}
-				<li aria-roledescription="slide" aria-label="{i + 1} of {artists.length}">
-					<a class="artist-card" href="/artists#{a.slug}" tabindex={i === index ? 0 : -1}>
-						<img src={a.banner} alt={a.name} loading="lazy" style={frameStyle(a.bannerFraming)} />
+				<li
+					class:active={i === index}
+					aria-roledescription="slide"
+					aria-label="{i + 1} of {artists.length}"
+					aria-hidden={i !== index}
+				>
+					<a class="artist-card" href="/artists/{a.slug}" tabindex={i === index ? 0 : -1}>
+						<img src={a.banner} alt={a.name} loading={i === 0 ? 'eager' : 'lazy'} style={frameStyle(a.bannerFraming)} />
 						<span class="artist-name">{a.name.toUpperCase()}</span>
 					</a>
 				</li>
 			{/each}
 		</ul>
-		<button type="button" class="slide-btn next" aria-label="Next artist" disabled={index === last} onclick={() => go(index + 1)}>
-			<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="m7.5 4 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
-		</button>
+		{#if artists.length > 1}
+			<button type="button" class="slide-btn next" aria-label="Next artist" onclick={() => step(index + 1)}>
+				<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="m7.5 4 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+			</button>
+		{/if}
 	</div>
 </section>
 
@@ -211,27 +255,41 @@
 		cursor: default;
 	}
 
-	.artist-track {
-		display: flex;
+	/* All artists stacked in one frame; the active one is shown and the others fade out. */
+	.artist-stage {
+		display: grid;
 		margin: 0;
 		padding: 0;
 		list-style: none;
-		overflow-x: auto;
-		scroll-snap-type: x mandatory;
-		scrollbar-width: none;
+		overflow: hidden;
 		border-radius: 32px;
+		touch-action: pan-y; /* vertical scrolling still works; sideways drags are swipes */
 	}
 
-	.artist-track::-webkit-scrollbar {
-		display: none;
+	.artist-stage li {
+		grid-area: 1 / 1;
+		opacity: 0;
+		visibility: hidden;
+		transition:
+			opacity 0.9s ease,
+			visibility 0s linear 0.9s;
 	}
 
-	.artist-track li {
-		flex: 0 0 100%;
-		scroll-snap-align: start;
+	.artist-stage li.active {
+		opacity: 1;
+		visibility: visible;
+		transition:
+			opacity 0.9s ease,
+			visibility 0s;
 	}
 
-	/* Artist card */
+	@media (prefers-reduced-motion: reduce) {
+		.artist-stage li,
+		.artist-stage li.active {
+			transition: none;
+		}
+	}
+
 	.artist-card {
 		position: relative;
 		display: block;
@@ -427,7 +485,7 @@
 			line-clamp: 5;
 		}
 
-		.artist-track {
+		.artist-stage {
 			border-radius: 16px;
 		}
 	}

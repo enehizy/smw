@@ -7,11 +7,10 @@
 	const external = $derived(/^https?:\/\//.test(article.cta?.href ?? ''));
 </script>
 
-<PageHeading title={newsPage.title} subtitle={article.title} />
+<PageHeading title={newsPage.title} subtitle={article.title} back={{ href: '/news', label: newsPage.backLabel }} />
 
 <!-- Figma: large centred image, centred copy, optional action button. -->
 <article class="section article">
-	<div class="back-row"><a class="back" href="/news">← {newsPage.backLabel}</a></div>
 
 	<div class="photo">
 		<img src={article.image} alt={article.title} width="440" height="440" style={frameStyle(article.imageFraming)} />
@@ -36,22 +35,6 @@
 		flex-direction: column;
 		align-items: center;
 		gap: 40px;
-	}
-
-	/* Full content width (via .section > *), so the link lines up with the page's left edge. */
-	.back-row {
-		width: 100%; /* auto side margins would otherwise shrink it to the link's width */
-	}
-
-	.back {
-		font-family: var(--font-heading);
-		font-weight: 500;
-		font-size: 16px;
-		color: var(--red-text);
-	}
-
-	.back:hover {
-		text-decoration: underline;
 	}
 
 	/* Clips a zoomed photo (Photo framing in the CMS). */

@@ -7,7 +7,7 @@
 	import Header from '#lib/components/Header.svelte';
 	import Footer from '#lib/components/Footer.svelte';
 	import NewsArticle from '#lib/components/NewsArticle.svelte';
-	import { applyPreview, news, services } from '#lib/content.ts';
+	import { applyPreview, artists, news, services } from '#lib/content.ts';
 	import HomePage from '../../../+page.svelte';
 	import ErrorPage from '../../../+error.svelte';
 	import AboutPage from '../../../about/+page.svelte';
@@ -19,6 +19,7 @@
 	import ContactPage from '../../../contact/+page.svelte';
 	import ShopPage from '../../../shop/+page.svelte';
 	import ServicePage from '../../../services/[slug]/+page.svelte';
+	import ArtistPage from '../../../artists/[slug]/+page.svelte';
 	import { changedField, locate, reveal } from './locate.ts';
 	import type { PreviewKey } from './views.ts';
 	import type { PageProps } from './$types';
@@ -30,7 +31,6 @@
 		releases: ReleasesPage,
 		videos: VideosPage,
 		merch: ShopPage,
-		artists: ArtistsPage,
 		team: AboutPage,
 		'pages/home': HomePage,
 		'pages/about': AboutPage,
@@ -53,6 +53,7 @@
 
 	const article = $derived(version >= 0 ? news.find((n) => n.slug === slug) : undefined);
 	const service = $derived(version >= 0 ? services.find((s) => s.slug === slug) : undefined);
+	const artist = $derived(version >= 0 ? artists.find((a) => a.slug === slug) : undefined);
 	const View = $derived(pages[data.key]);
 
 	function previewEmail(draft: Record<string, unknown>) {
@@ -130,6 +131,8 @@
 				{#if article}<NewsArticle {article} />{/if}
 			{:else if data.key === 'services'}
 				{#if service}<ServicePage data={{ service }} params={{ slug }} />{/if}
+			{:else if data.key === 'artists'}
+				{#if artist}<ArtistPage data={{ artist }} params={{ slug }} />{/if}
 			{:else if data.key === 'settings/errors'}
 				<ErrorPage previewStatus={404} />
 			{:else if View}

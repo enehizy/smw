@@ -1,14 +1,26 @@
 <script lang="ts">
-	let { title, subtitle }: { title: string; subtitle: string } = $props();
+	let {
+		title,
+		subtitle,
+		back
+	}: {
+		title: string;
+		subtitle: string;
+		/** Detail pages (an article, an artist, a service): link back to their overview page. */
+		back?: { href: string; label: string };
+	} = $props();
 	// Keep "&" with the word before it, so "News & Updates" wraps as "News &" / "Updates" on phones.
 	const display = $derived(title.replace(/ & /g, '\u00a0& '));
 </script>
 
 <header class="page-heading">
-	<div class="inner">
-		<h1>{display}</h1>
-		<span class="divider" aria-hidden="true"></span>
-		<p>{subtitle}</p>
+	<div class="wrap">
+		{#if back}<a class="back" href={back.href}>← {back.label}</a>{/if}
+		<div class="inner">
+			<h1>{display}</h1>
+			<span class="divider" aria-hidden="true"></span>
+			<p>{subtitle}</p>
+		</div>
 	</div>
 </header>
 
@@ -18,9 +30,26 @@
 		padding: 20px var(--gutter);
 	}
 
-	.inner {
+	.wrap {
 		max-width: var(--content);
 		margin-inline: auto;
+	}
+
+	.back {
+		display: inline-block;
+		margin-bottom: 8px;
+		font-family: var(--font-heading);
+		font-weight: 500;
+		font-size: 16px;
+		line-height: 24px;
+		color: var(--red-text);
+	}
+
+	.back:hover {
+		text-decoration: underline;
+	}
+
+	.inner {
 		display: flex;
 		align-items: center;
 		gap: 24px;
@@ -73,6 +102,12 @@
 
 		.inner {
 			gap: 16px;
+		}
+
+		.back {
+			margin-bottom: 6px;
+			font-size: 14px;
+			line-height: 20px;
 		}
 
 		h1 {

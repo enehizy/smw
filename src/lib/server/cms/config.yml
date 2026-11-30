@@ -76,7 +76,17 @@ collections:
       - name: artists
         label: Artist(s)
         widget: string
-        hint: e.g. Big Slesh ft. Kiiwii
+        hint: The credit shown under the cover, e.g. Big Slesh ft. Kiiwii
+      - name: labelArtists
+        label: Label artists
+        widget: relation
+        collection: artists
+        value_field: '{{slug}}'
+        display_fields: [name]
+        search_fields: [name]
+        multiple: true
+        required: false
+        hint: The SMW artists whose page lists this. Leave empty to match by the Artist(s) credit (e.g. Big Slesh ft. Kiiwii shows on Big Slesh's page).
       - name: cover
         label: Cover art
         widget: image
@@ -121,7 +131,17 @@ collections:
     sortable_fields: [date, title]
     fields:
       - { name: title, label: Video title, widget: string }
-      - { name: artists, label: Artist(s), widget: string }
+      - { name: artists, label: Artist(s), widget: string, hint: The credit shown under the video. }
+      - name: labelArtists
+        label: Label artists
+        widget: relation
+        collection: artists
+        value_field: '{{slug}}'
+        display_fields: [name]
+        search_fields: [name]
+        multiple: true
+        required: false
+        hint: The SMW artists whose page lists this. Leave empty to match by the Artist(s) credit (e.g. Big Slesh ft. Kiiwii shows on Big Slesh's page).
       - name: youtube
         label: YouTube link
         widget: string
@@ -192,7 +212,7 @@ collections:
     label: Artists
     label_singular: Artist
     icon: star
-    description: Artist profiles on the Artists page and in the home page slider.
+    description: Each artist has a card on the Artists page and their own page with their songs and videos. They also appear in the home page slider.
     folder: src/content/artists
     extension: json
     format: json
@@ -215,6 +235,7 @@ collections:
         widget: image
         hint: Tall photo for the Artists page (about 500 × 760).
       - { name: portraitFraming, label: Portrait framing, widget: framing, required: false, hint: Tap or drag on the photo to mark the part that must stay in view, and zoom in with the slider. Watch the preview on the right. The uploaded photo itself is not changed. }
+      - { name: cardFraming, label: Card framing, widget: framing, required: false, hint: How the portrait sits in the wide card on the Artists page, and in the home page slider when there is no home page photo. Tap or drag to keep the face in view. }
       - name: banner
         label: Home page photo
         widget: image
@@ -231,7 +252,7 @@ collections:
           - { name: youtube, label: YouTube, widget: string, required: false }
           - { name: tiktok, label: TikTok, widget: string, required: false }
           - { name: x, label: X (Twitter), widget: string, required: false }
-      - { name: bio, label: Biography, widget: markdown }
+      - { name: bio, label: Biography, widget: markdown, required: false }
 
   - name: team
     label: Team
@@ -375,6 +396,7 @@ collections:
           - { name: servicesHeading, label: Services heading, widget: string }
           - { name: teamHeading, label: Team heading, widget: string }
           - { name: servicePageTitle, label: Service pages title, widget: string, hint: Big title on each service's own page. }
+          - { name: serviceBackLabel, label: Back link text (service pages), widget: string, hint: Link at the top of each service's own page back to the services on the About page. }
 
       - name: music
         label: Music page (Music + Videos)
@@ -386,6 +408,7 @@ collections:
           - { name: musicHeading, label: Music section heading, widget: string }
           - { name: videosHeading, label: Videos section heading, widget: string }
           - { name: description, label: Google description, widget: text, hint: The line Google shows under the page title in search results. }
+          - { name: backLabel, label: Back link text, widget: string, required: false, hint: Shown in the page header, linking back to the home page. Leave empty to hide it. }
 
       - name: releases
         label: Music only page ("View all" from Latest Music)
@@ -395,6 +418,7 @@ collections:
           - { name: title, label: Page title, widget: string }
           - { name: subtitle, label: Subtitle, widget: string }
           - { name: description, label: Google description, widget: text, hint: The line Google shows under the page title in search results. }
+          - { name: backLabel, label: Back link text, widget: string, required: false, hint: Shown in the page header, linking back to the home page. Leave empty to hide it. }
 
       - name: videos
         label: Videos page
@@ -404,16 +428,20 @@ collections:
           - { name: title, label: Page title, widget: string }
           - { name: subtitle, label: Subtitle, widget: string }
           - { name: description, label: Google description, widget: text, hint: The line Google shows under the page title in search results. }
+          - { name: backLabel, label: Back link text, widget: string, required: false, hint: Shown in the page header, linking back to the home page. Leave empty to hide it. }
 
       - name: artists
-        label: Artists page
+        label: Artists page (and each artist's page)
         file: src/content/pages/artists.json
         format: json
         fields:
           - { name: title, label: Page title, widget: string }
-          - { name: subtitle, label: Subtitle, widget: string }
-          - { name: musicHeading, label: Music heading, widget: string }
-          - { name: videosHeading, label: Videos heading, widget: string }
+          - { name: subtitle, label: Subtitle, widget: string, hint: On the Artists page. Each artist's own page shows their name here instead. }
+          - { name: listHeading, label: Heading above the artist cards, widget: string }
+          - { name: songsHeading, label: Songs heading (artist pages), widget: string, hint: "{name} is replaced with the artist's name, e.g. {name}’s Songs." }
+          - { name: videosHeading, label: Videos heading (artist pages), widget: string, hint: "{name} is replaced with the artist's name." }
+          - { name: seeAlsoHeading, label: Other artists heading (artist pages), widget: string }
+          - { name: backLabel, label: Back link text (artist pages), widget: string, hint: Shown in the page header of each artist's page, linking back to the Artists page. }
 
       - name: news
         label: News & Updates page
@@ -422,7 +450,7 @@ collections:
         fields:
           - { name: title, label: Page title, widget: string }
           - { name: subtitle, label: Subtitle, widget: string }
-          - { name: backLabel, label: Back link text (on articles), widget: string }
+          - { name: backLabel, label: Back link text (on articles), widget: string, hint: Shown in the page header of each article, linking back to the News page. }
 
       - name: contact
         label: Contact page

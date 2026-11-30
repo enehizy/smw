@@ -10,7 +10,11 @@
 	<meta name="description" content={musicPage.description} />
 </svelte:head>
 
-<PageHeading title={musicPage.title} subtitle={musicPage.subtitle} />
+<PageHeading
+	title={musicPage.title}
+	subtitle={musicPage.subtitle}
+	back={musicPage.backLabel ? { href: '/', label: musicPage.backLabel } : undefined}
+/>
 
 <section class="section stack" aria-labelledby="music-heading">
 	<h2 id="music-heading" class="section-heading">{musicPage.musicHeading}</h2>
