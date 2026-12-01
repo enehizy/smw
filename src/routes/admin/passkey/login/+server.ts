@@ -10,7 +10,7 @@ export const prerender = false;
 // Step 2 of signing in: check the signature against the saved public key.
 export const POST: RequestHandler = async ({ request, cookies, url, getClientAddress }) => {
 	const ip = getClientAddress();
-	if (tooManyAttempts(ip)) error(429, 'Too many attempts. Please wait 15 minutes and try again.');
+	if (await tooManyAttempts(ip)) error(429, 'Too many attempts. Please wait 15 minutes and try again.');
 	const challenge = takeSigned<string>(cookies, 'smw_passkey_auth');
 	if (!challenge) error(400, 'This took too long. Please try again.');
 	const response = await request.json().catch(() => null);
@@ -18,7 +18,7 @@ export const POST: RequestHandler = async ({ request, cookies, url, getClientAdd
 
 	const found = await findPasskey(String(response.id));
 	if (!found) {
-		recordFailure(ip);
+		await recordFailure(ip);
 		error(403, "This passkey isn't on the team. Ask an admin for an invite.");
 	}
 
@@ -29,7 +29,7 @@ export const POST: RequestHandler = async ({ request, cookies, url, getClientAdd
 		counter = null;
 	}
 	if (counter === null) {
-		recordFailure(ip);
+		await recordFailure(ip);
 		error(403, "The passkey couldn't be verified. Please try again.");
 	}
 

@@ -26,10 +26,10 @@ export const POST: RequestHandler = async ({ request, cookies, url, getClientAdd
 
 	if (mode === 'setup') {
 		const ip = getClientAddress();
-		if (tooManyAttempts(ip)) error(429, 'Too many attempts. Please wait 15 minutes and try again.');
+		if (await tooManyAttempts(ip)) error(429, 'Too many attempts. Please wait 15 minutes and try again.');
 		if (await hasMembers()) error(403, 'Your team is already set up. Sign in, or ask the site owner for an invite.');
 		if (!checkSetupCode(String(body.code ?? ''))) {
-			recordFailure(ip);
+			await recordFailure(ip);
 			error(400, "That setup code isn't right. Check it with your developer and try again.");
 		}
 		const name = String(body.name ?? '').trim().slice(0, 60) || 'Owner';
