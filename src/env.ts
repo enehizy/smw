@@ -32,6 +32,14 @@ export const variables = defineEnvVars({
 		schema: optional,
 		description: 'App ID of the GitHub App that saves content-manager edits to the repo.'
 	},
+	UPSTASH_REDIS_REST_URL: {
+		schema: optional,
+		description: 'Upstash Redis REST URL. Stores the admin team and passkeys (required on Netlify).'
+	},
+	UPSTASH_REDIS_REST_TOKEN: {
+		schema: optional,
+		description: 'Upstash Redis REST token (the read-write one, not read-only).'
+	},
 	GITHUB_APP_PRIVATE_KEY: {
 		schema: optional,
 		description:

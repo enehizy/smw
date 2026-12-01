@@ -31,7 +31,8 @@ Server-only settings, declared in `src/env.ts`. Set the same values in the hosti
 | `CONTACT_TO_EMAIL` | Inbox that receives contact-form messages and Shop sign-up notices |
 | `CONTACT_FROM_EMAIL` | Sender, e.g. `SMW Website <website@yourdomain.com>`. Needs a domain verified in Resend. Until it is set, Resend's test sender is used (it only delivers to the Resend account owner) and the visitor auto-reply is not sent |
 | `RESEND_SEGMENT_ID` | Resend segment that collects Shop "Get notified" sign-ups (Resend → Audience → Segments; any name, e.g. "LOVE WORLD launch") |
-| `ADMIN_PASSWORD` | Password for `/admin`. Changing it signs everyone out |
+| `ADMIN_SETUP_CODE` | One-time code for creating the first admin at `/admin/setup`. Changing it signs everyone out (passkeys keep working) |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | [Upstash Redis](https://console.upstash.com) database holding the admin team and passkey public keys. Required on Netlify; locally, `.data/admin-team.json` is used when they are empty |
 | `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY` | GitHub App the content manager saves through (see below) |
 
 ## Project layout
@@ -57,7 +58,7 @@ static/
 
 ## Content manager (`/admin`)
 
-- **Sign-in.** Editors sign in at `/admin` with `ADMIN_PASSWORD` and stay signed in for 12 hours (signed, httpOnly cookie). `/admin/logout` signs out.
+- **Sign-in.** Editors sign in at `/admin` with a passkey (face, fingerprint or device PIN) and stay signed in for 12 hours (signed, httpOnly cookie). The first owner is created at `/admin/setup` with `ADMIN_SETUP_CODE`; the owner invites others from `/admin/team`. Only passkey *public* keys are stored, in Upstash Redis. `/admin/logout` signs out.
 - **Saving.** Sveltia talks to GitHub through `/admin/github`, which checks the session and adds a short-lived key from the GitHub App. Every save is a commit to `main` (by `smw-content-manager[bot]`), and the host rebuilds the site. The GitHub App needs the repository permission *Contents: Read and write* and must be installed on this repo only.
 - **The CMS is the source of truth.** Every visible piece of content (text, links, images, phone numbers, socials, buttons) comes from `src/content/` and is editable in the CMS. Don't hard-code content in components; add a field to `config.yml` and read it in `content.ts`.
 - **Layout.** The sidebar is ordered everyday → occasional → setup. Long forms are grouped into collapsible sections (`widget: object`). `content.ts` lifts one level of these sections to the top, so the site reads each field by its own name. Field names must stay unique within a file.

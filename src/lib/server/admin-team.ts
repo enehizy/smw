@@ -1,13 +1,14 @@
 import { randomBytes } from 'node:crypto';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
+import { redis, redisConfigured } from './redis.ts';
 
 // The admin team: who may sign in to /admin and their passkeys. Only *public* keys are stored
 // (a passkey's private key never leaves the person's device), so this list holds no secrets.
 //
-// Storage: a JSON file outside the repo (.data/, git-ignored). This suits local testing and a
-// server with a persistent disk; serverless hosts need a database or KV store instead, which is
-// the one thing to swap here before going live.
+// Storage: Upstash Redis (one JSON value under KEY) when UPSTASH_REDIS_REST_URL/TOKEN are set,
+// which is required on Netlify, whose functions have no lasting disk. Without them (local
+// development) it is a JSON file outside the repo (.data/, git-ignored).
 
 export type Passkey = {
 	/** Credential ID (base64url). */
@@ -40,20 +41,54 @@ export type Invite = {
 type Team = { members: Member[]; invites: Invite[] };
 
 const FILE = '.data/admin-team.json';
+const KEY = 'admin-team';
 const INVITE_HOURS = 24;
 
-async function load(): Promise<Team> {
+/**
+ * Missing data is an empty team. Unreadable data is an error, never an empty team: an empty
+ * team would reopen /admin/setup.
+ */
+function parse(raw: string | null): Team {
+	if (!raw) return { members: [], invites: [] };
+	const team = JSON.parse(raw) as Partial<Team>;
+	return { members: team.members ?? [], invites: team.invites ?? [] };
+}
+
+async function readRaw(): Promise<string | null> {
+	if (redisConfigured()) return redis<string | null>(['GET', KEY]);
 	try {
-		const team = JSON.parse(await readFile(FILE, 'utf8')) as Partial<Team>;
-		return { members: team.members ?? [], invites: team.invites ?? [] };
-	} catch {
-		return { members: [], invites: [] };
+		return await readFile(FILE, 'utf8');
+	} catch (e) {
+		if ((e as NodeJS.ErrnoException).code === 'ENOENT') return null;
+		throw e;
 	}
 }
 
-// Writes go through a queue so two requests can't overwrite each other's changes.
+async function load(): Promise<Team> {
+	return parse(await readRaw());
+}
+
+// Save only if nobody else saved since we read (compare-and-set in one Redis step), else retry.
+// Several serverless instances can run at once, so this is what keeps two changes (or two uses
+// of one invite) from overwriting each other.
+const COMPARE_AND_SET =
+	"local cur = redis.call('GET', KEYS[1]) or '' " +
+	"if cur == ARGV[1] then redis.call('SET', KEYS[1], ARGV[2]) return 1 end return 0";
+
+async function updateRedis<T>(change: (team: Team) => T): Promise<T> {
+	for (let attempt = 0; attempt < 8; attempt++) {
+		const raw = await readRaw();
+		const team = parse(raw);
+		const result = change(team);
+		const saved = await redis<number>(['EVAL', COMPARE_AND_SET, 1, KEY, raw ?? '', JSON.stringify(team)]);
+		if (saved === 1) return result;
+	}
+	throw new Error('The admin team is busy. Please try again.');
+}
+
+// Local file: writes go through a queue so two requests can't overwrite each other's changes.
 let queue: Promise<unknown> = Promise.resolve();
-function update<T>(change: (team: Team) => T): Promise<T> {
+function updateFile<T>(change: (team: Team) => T): Promise<T> {
 	const run = queue.then(async () => {
 		const team = await load();
 		const result = change(team);
@@ -64,6 +99,10 @@ function update<T>(change: (team: Team) => T): Promise<T> {
 	});
 	queue = run.catch(() => undefined);
 	return run;
+}
+
+function update<T>(change: (team: Team) => T): Promise<T> {
+	return redisConfigured() ? updateRedis(change) : updateFile(change);
 }
 
 export const newId = () => randomBytes(16).toString('base64url');
