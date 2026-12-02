@@ -9,6 +9,8 @@ import { redis, redisConfigured } from './redis.ts';
 // Storage: Upstash Redis (one JSON value under KEY) when UPSTASH_REDIS_REST_URL/TOKEN are set,
 // which is required on Netlify, whose functions have no lasting disk. Without them (local
 // development) it is a JSON file outside the repo (.data/, git-ignored).
+// Local development always uses the file, even with the Upstash settings in .env: passkeys only
+// work on the address they were made on, so the live team's passkeys can't sign in on localhost.
 
 export type Passkey = {
 	/** Credential ID (base64url). */
@@ -44,6 +46,8 @@ const FILE = '.data/admin-team.json';
 const KEY = 'admin-team';
 const INVITE_HOURS = 24;
 
+const useRedis = () => redisConfigured() && !import.meta.env.DEV;
+
 /**
  * Missing data is an empty team. Unreadable data is an error, never an empty team: an empty
  * team would reopen /admin/setup.
@@ -55,7 +59,7 @@ function parse(raw: string | null): Team {
 }
 
 async function readRaw(): Promise<string | null> {
-	if (redisConfigured()) return redis<string | null>(['GET', KEY]);
+	if (useRedis()) return redis<string | null>(['GET', KEY]);
 	try {
 		return await readFile(FILE, 'utf8');
 	} catch (e) {
@@ -102,7 +106,7 @@ function updateFile<T>(change: (team: Team) => T): Promise<T> {
 }
 
 function update<T>(change: (team: Team) => T): Promise<T> {
-	return redisConfigured() ? updateRedis(change) : updateFile(change);
+	return useRedis() ? updateRedis(change) : updateFile(change);
 }
 
 export const newId = () => randomBytes(16).toString('base64url');
