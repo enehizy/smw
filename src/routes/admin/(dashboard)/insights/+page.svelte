@@ -105,29 +105,6 @@
 	);
 
 	const chartPoints = $derived(period.map((d) => ({ date: d.date, value: valueOf(d, metric) })));
-	/** Each section's own chart, above its lists. */
-	const SECTION_METRIC: Record<string, string> = { music: 'e:Listen', audience: 'visitors' };
-
-	// Contact & shop: tabs pick what the chart and the list below it show.
-	const CONTACT_TABS = [
-		{ id: 'enquiries', label: 'Enquiries', unit: 'enquiries', keys: ['e:Enquiry'], list: 'By subject', hint: 'Contact form messages sent', empty: 'Shows when someone sends the contact form.' },
-		{ id: 'actions', label: 'Calls & shop', unit: 'actions', keys: ['e:Call click', 'e:Launch sign-up'], list: 'By action', hint: 'Phone number taps and shop sign-ups', empty: 'Shows when someone taps the phone number or signs up for the shop launch.' },
-		{ id: 'socials', label: 'Social links', unit: 'social clicks', keys: ['e:Social click'], list: 'By platform', hint: 'Clicks on the social links in the footer', empty: 'Shows when someone opens a social link in the footer.' },
-		{ id: 'merch', label: 'Merch', unit: 'merch clicks', keys: ['e:Merch click'], list: 'By item', hint: 'Clicks on “Buy”', empty: 'Shows when someone clicks “Buy” on an item.' }
-	] as const;
-	type ContactTab = (typeof CONTACT_TABS)[number]['id'];
-	let contactTab = $state<ContactTab>('enquiries');
-	const tab = $derived(CONTACT_TABS.find((t) => t.id === contactTab)!);
-	const sumOf = (d: Day, keys: readonly string[]) => keys.reduce((n, k) => n + valueOf(d, k), 0);
-
-	/** What a section's chart shows: one total, or for Contact & shop the chosen tab. */
-	const section = $derived.by(() => {
-		if (view === 'contact') return { label: tab.label, unit: tab.unit, keys: tab.keys as readonly string[] };
-		const key = SECTION_METRIC[view] ?? 'visitors';
-		return { label: METRICS[key].label, unit: METRICS[key].unit, keys: [key] as readonly string[] };
-	});
-	const sectionPoints = $derived(period.map((d) => ({ date: d.date, value: sumOf(d, section.keys) })));
-
 	// Visitors with no other site recorded came straight in (typed, bookmarked, or an app that hides it).
 	const direct = $derived(stats ? Math.max(0, stats.visitors - stats.referrers.reduce((n, r) => n + r.count, 0)) : 0);
 
@@ -152,6 +129,56 @@
 			merch: detail('Merch click:item')
 		};
 	});
+
+	// ---- Tabs: on every page they pick what the list (and on sections, the chart) shows ----
+	type Tab = {
+		id: string;
+		label: string;
+		chart: string;
+		unit: string;
+		keys: readonly string[];
+		list: string;
+		hint: string;
+		empty: string;
+		rows: Row[];
+		pairTitle?: string;
+		more?: View;
+	};
+	const TABS = $derived.by<Record<View, Tab[]>>(() => {
+		const l = lists;
+		const none: Row[] = [];
+		return {
+			overview: [
+				{ id: 'releases', label: 'Releases', chart: 'Listen clicks', unit: 'listen clicks', keys: ['e:Listen'], list: 'Top releases', hint: 'Listen clicks', empty: 'No listen clicks yet.', rows: l?.releases ?? none, pairTitle: 'Platforms chosen', more: 'music' },
+				{ id: 'sources', label: 'Traffic sources', chart: 'Visitors', unit: 'visitors', keys: ['visitors'], list: 'Traffic sources', hint: 'Where visitors came from', empty: 'No visits yet.', rows: l?.sources ?? none, more: 'audience' },
+				{ id: 'countries', label: 'Countries', chart: 'Page views', unit: 'page views', keys: ['pv'], list: 'Countries', hint: 'Page views', empty: 'No visits yet.', rows: l?.countries ?? none, more: 'audience' },
+				{ id: 'enquiries', label: 'Enquiries', chart: 'Enquiries', unit: 'enquiries', keys: ['e:Enquiry'], list: 'Enquiries', hint: 'By subject', empty: 'No enquiries yet.', rows: l?.enquiries ?? none, more: 'contact' }
+			],
+			music: [
+				{ id: 'releases', label: 'Releases', chart: 'Listen clicks', unit: 'listen clicks', keys: ['e:Listen'], list: 'By release', hint: 'Clicks on a release’s listen links', empty: 'Shows when someone opens a release and picks where to listen.', rows: l?.releases ?? none, pairTitle: 'Platforms chosen' },
+				{ id: 'platforms', label: 'Platforms', chart: 'Listen clicks', unit: 'listen clicks', keys: ['e:Listen'], list: 'By platform', hint: 'Where listeners went', empty: 'Spotify, Apple Music and the others, as listeners choose them.', rows: l?.platforms ?? none, pairTitle: 'Releases that led here' },
+				{ id: 'videos', label: 'Videos', chart: 'Video plays', unit: 'video plays', keys: ['e:Video play'], list: 'By video', hint: 'Plays on the site', empty: 'Shows when someone plays a video on the site.', rows: l?.videos ?? none }
+			],
+			audience: [
+				{ id: 'sources', label: 'Traffic sources', chart: 'Visitors', unit: 'visitors', keys: ['visitors'], list: 'By source', hint: 'Sites and apps that sent people here', empty: 'Instagram, Google, WhatsApp… as people arrive from them.', rows: l?.sources ?? none },
+				{ id: 'pages', label: 'Pages', chart: 'Page views', unit: 'page views', keys: ['pv'], list: 'By page', hint: 'Page views', empty: 'Shows once people visit the site.', rows: l?.pages ?? none },
+				{ id: 'countries', label: 'Countries', chart: 'Page views', unit: 'page views', keys: ['pv'], list: 'By country', hint: 'Page views', empty: 'Shows once people visit the site.', rows: l?.countries ?? none },
+				{ id: 'devices', label: 'Devices', chart: 'Page views', unit: 'page views', keys: ['pv'], list: 'By device', hint: 'Page views', empty: 'Mobile, tablet or desktop.', rows: l?.devices ?? none }
+			],
+			contact: [
+				{ id: 'enquiries', label: 'Enquiries', chart: 'Enquiries', unit: 'enquiries', keys: ['e:Enquiry'], list: 'By subject', hint: 'Contact form messages sent', empty: 'Shows when someone sends the contact form.', rows: l?.enquiries ?? none },
+				{ id: 'actions', label: 'Calls & shop', chart: 'Calls & shop', unit: 'actions', keys: ['e:Call click', 'e:Launch sign-up'], list: 'By action', hint: 'Phone number taps and shop sign-ups', empty: 'Shows when someone taps the phone number or signs up for the shop launch.', rows: l?.actions ?? none },
+				{ id: 'socials', label: 'Social links', chart: 'Social link clicks', unit: 'social clicks', keys: ['e:Social click'], list: 'By platform', hint: 'Clicks on the social links in the footer', empty: 'Shows when someone opens a social link in the footer.', rows: l?.socials ?? none },
+				{ id: 'merch', label: 'Merch', chart: 'Merch clicks', unit: 'merch clicks', keys: ['e:Merch click'], list: 'By item', hint: 'Clicks on “Buy”', empty: 'Shows when someone clicks “Buy” on an item.', rows: l?.merch ?? none }
+			]
+		};
+	});
+	/** The tab chosen on each page (kept while switching pages). */
+	let picked = $state<Partial<Record<View, string>>>({});
+	const tabs = $derived(TABS[view]);
+	const tab = $derived(tabs.find((t) => t.id === picked[view]) ?? tabs[0]);
+	const sumOf = (d: Day, keys: readonly string[]) => keys.reduce((n, k) => n + valueOf(d, k), 0);
+	const sectionPoints = $derived(period.map((d) => ({ date: d.date, value: sumOf(d, tab.keys) })));
 
 	// "At a glance": the period in a few plain sentences.
 	const highlights = $derived.by(() => {
@@ -198,6 +225,17 @@
 {#snippet subline()}
 	{#if loading}Loading…{:else}{sub}{/if}
 	{#if day}<button type="button" class="clear" onclick={() => (day = null)}>Show {month ? monthName(month) : `all ${range} days`} ×</button>{/if}
+{/snippet}
+
+{#snippet tabBar()}
+	<div class="tabs" role="group" aria-label="Show">
+		{#each tabs as t (t.id)}
+			<button type="button" class="tab" aria-pressed={tab.id === t.id} onclick={() => (picked[view] = t.id)}>
+				{t.label}
+				<span class="tab-count">{fmt(current.reduce((n, d) => n + sumOf(d, t.keys), 0))}</span>
+			</button>
+		{/each}
+	</div>
 {/snippet}
 
 {#snippet controls()}
@@ -289,58 +327,33 @@
 				</section>
 			</div>
 
-			<div class="grid-4">
-				<RankList title="Top releases" hint="Listen clicks" rows={lists.releases} empty="No listen clicks yet." pairTitle="Platforms chosen" {...common} more={{ label: 'All music', onclick: () => show('music') }} />
-				<RankList title="Traffic sources" hint="Where visitors came from" rows={lists.sources} empty="No visits yet." {...common} more={{ label: 'All audience', onclick: () => show('audience') }} />
-				<RankList title="Countries" hint="Page views" rows={lists.countries} empty="No visits yet." {...common} more={{ label: 'All audience', onclick: () => show('audience') }} />
-				<RankList title="Enquiries" hint="By subject" rows={lists.enquiries} empty="No enquiries yet." {...common} more={{ label: 'Contact & shop', onclick: () => show('contact') }} />
-			</div>
+			{@render tabBar()}
+			{#key tab.id}
+				<RankList title={tab.list} hint={tab.hint} rows={tab.rows} empty={tab.empty} pairTitle={tab.pairTitle} limit={10} {...common} more={tab.more ? { label: `All ${VIEWS.find((v) => v.id === tab.more)!.label.toLowerCase()}`, onclick: () => show(tab.more!) } : null} />
+			{/key}
 		{:else}
 			{@const total = sectionPoints.reduce((n, p) => n + p.value, 0)}
-			{@const before = previous.reduce((n, d) => n + sumOf(d, section.keys), 0)}
+			{@const before = previous.reduce((n, d) => n + sumOf(d, tab.keys), 0)}
 			{@const c = change(day ? (sectionPoints.find((p) => p.date === day)?.value ?? 0) : total, before)}
-			{#if view === 'contact'}
-				<div class="tabs" role="group" aria-label="Show">
-					{#each CONTACT_TABS as t (t.id)}
-						<button type="button" class="tab" aria-pressed={contactTab === t.id} onclick={() => (contactTab = t.id)}>
-							{t.label}
-							<span class="tab-count">{fmt(current.reduce((n, d) => n + sumOf(d, t.keys), 0))}</span>
-						</button>
-					{/each}
-				</div>
-			{/if}
-			<section class="panel" aria-label="{section.label} per day">
+			{@render tabBar()}
+			<section class="panel" aria-label="{tab.chart} per day">
 				<header class="panel-head">
 					<div>
-						<h2>{section.label} per day</h2>
-						<p class="muted">{view === 'contact' ? `${tab.hint} · click a day to see just that day` : 'Click a day to see just that day'}</p>
+						<h2>{tab.chart} per day</h2>
+						<p class="muted">Click a day to see just that day</p>
 					</div>
 					<div class="panel-total">
 						<span>{fmt(day ? (sectionPoints.find((p) => p.date === day)?.value ?? 0) : total)}</span>
 						{#if c}<small class:down={!c.up}>{c.text}</small>{/if}
 					</div>
 				</header>
-				<DailyChart points={sectionPoints} unit={section.unit} bind:day />
+				<DailyChart points={sectionPoints} unit={tab.unit} bind:day />
 			</section>
 		{/if}
 
-		{#if view === 'music'}
-			<div class="grid-3">
-				<RankList title="Most listened releases" hint="Clicks on a release’s listen links" rows={lists.releases} empty="Shows when someone opens a release and picks where to listen." pairTitle="Platforms chosen" limit={10} {...common} />
-				<RankList title="Streaming platforms" hint="Where listeners went" rows={lists.platforms} empty="Spotify, Apple Music and the others, as listeners choose them." pairTitle="Releases that led here" limit={10} {...common} />
-				<RankList title="Most played videos" hint="Plays on the site" rows={lists.videos} empty="Shows when someone plays a video on the site." limit={10} {...common} />
-			</div>
-		{:else if view === 'audience'}
-			<div class="grid-2">
-				<RankList title="Top pages" hint="Page views" rows={lists.pages} empty="Shows once people visit the site." limit={10} {...common} />
-				<RankList title="Traffic sources" hint="Sites and apps that sent people here" rows={lists.sources} empty="Instagram, Google, WhatsApp… as people arrive from them." limit={10} {...common} />
-				<RankList title="Countries" hint="Page views" rows={lists.countries} empty="Shows once people visit the site." limit={10} {...common} />
-				<RankList title="Devices" hint="Page views" rows={lists.devices} empty="Mobile, tablet or desktop." {...common} />
-			</div>
-		{:else if view === 'contact'}
-			{@const rows = { enquiries: lists.enquiries, actions: lists.actions, socials: lists.socials, merch: lists.merch }[contactTab]}
-			{#key contactTab}
-				<RankList title={tab.list} hint="{tab.label} · {rangeLabel.toLowerCase()}" {rows} empty={tab.empty} limit={10} {...common} />
+		{#if view !== 'overview'}
+			{#key tab.id}
+				<RankList title={tab.list} hint={tab.hint} rows={tab.rows} empty={tab.empty} pairTitle={tab.pairTitle} limit={10} {...common} />
 			{/key}
 		{/if}
 
@@ -374,7 +387,7 @@
 		outline-offset: 2px;
 	}
 
-	/* Contact & shop: what the chart and list show. */
+	/* Tabs: what the chart and list show. */
 	.tabs {
 		display: flex;
 		gap: 8px;
@@ -591,26 +604,6 @@
 		align-items: start;
 	}
 
-	.grid-4,
-	.grid-3,
-	.grid-2 {
-		display: grid;
-		gap: 20px;
-		align-items: start;
-	}
-
-	.grid-4 {
-		grid-template-columns: repeat(4, minmax(0, 1fr));
-	}
-
-	.grid-3 {
-		grid-template-columns: repeat(3, minmax(0, 1fr));
-	}
-
-	.grid-2 {
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-	}
-
 	/* At a glance */
 	.glance ul {
 		display: grid;
@@ -666,11 +659,6 @@
 
 		.kpis li:nth-child(n + 4) {
 			grid-column: span 3;
-		}
-
-		.grid-4,
-		.grid-3 {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
 	}
 
@@ -729,12 +717,6 @@
 			width: calc(100% + 28px);
 			height: 26px;
 			margin-inline: -14px;
-		}
-
-		.grid-4,
-		.grid-3,
-		.grid-2 {
-			grid-template-columns: minmax(0, 1fr);
 		}
 	}
 
