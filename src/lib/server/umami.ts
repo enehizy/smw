@@ -156,7 +156,7 @@ export async function summary(period: string, start: Date, end: Date): Promise<S
 // ---------------------------------------------------------------------------
 // Monthly archive. Each finished month is fetched once and kept in Redis for good, so the
 // history outlives Umami's 6-month limit. It runs whenever someone opens Insights (no scheduler
-// needed, so it works on any host). Open Insights at least every few months to keep it complete.
+// needed, so it works on any host), one month per visit. Open Insights now and then to keep it complete.
 // ---------------------------------------------------------------------------
 
 const KEY = 'smw:analytics:month:';
@@ -168,6 +168,8 @@ function monthRange(key: string) {
 	const [y, m] = key.split('-').map(Number);
 	return { start: new Date(Date.UTC(y, m - 1, 1)), end: new Date(Date.UTC(y, m, 1) - 1) };
 }
+
+const EMPTY = 'smw:analytics:empty:';
 
 /** Months already saved, newest first. */
 export async function archivedMonths(): Promise<string[]> {
@@ -183,22 +185,29 @@ export async function archivedMonth(key: string): Promise<Summary | null> {
 }
 
 /**
- * Saves the last 6 finished months that aren't saved yet (Umami still has those).
- * Months before the site had any visitors are skipped.
+ * Saves one finished month that isn't saved yet, oldest first (the one closest to Umami's 6-month
+ * limit). One per page load keeps within the API key's limit of 50 requests every 15 seconds
+ * (a month takes 14). Months with no visits (before launch) are only marked as checked.
  */
-export async function archiveMonths(): Promise<string[]> {
-	if (!redisConfigured() || !umamiConfigured()) return [];
-	const saved = new Set(await archivedMonths());
+export async function archiveMonths(): Promise<string | null> {
+	if (!redisConfigured() || !umamiConfigured()) return null;
+	const done = new Set([
+		...(await archivedMonths()),
+		...(await safe(redis<string[]>(['KEYS', `${EMPTY}*`]), [])).map((k) => k.slice(EMPTY.length))
+	]);
 	const now = new Date();
-	const added: string[] = [];
-	for (let i = 1; i <= 6; i++) {
+	for (let i = 6; i >= 1; i--) {
 		const key = monthKey(new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1)));
-		if (saved.has(key)) continue;
+		if (done.has(key)) continue;
 		const { start, end } = monthRange(key);
+		// Check Umami answers first, so an outage or a wrong key never marks a month as empty.
+		const ok = await get('/stats', { startAt: start.getTime(), endAt: end.getTime() }).then(() => true, () => false);
+		if (!ok) return null;
 		const s = await safe(summary(key, start, end), null);
-		if (!s || (!s.pageviews && !s.events.length)) continue;
-		await safe(redis(['SET', KEY + key, JSON.stringify(s)]), null);
-		added.push(key);
+		if (!s) return null;
+		if (!s.pageviews && !s.events.length) await safe(redis(['SET', EMPTY + key, '1']), null);
+		else await safe(redis(['SET', KEY + key, JSON.stringify(s)]), null);
+		return key;
 	}
-	return added;
+	return null;
 }
