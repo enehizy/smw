@@ -20,7 +20,7 @@
 		error = '';
 		try {
 			await signInWithPasskey();
-			location.href = '/admin'; // full load: the content manager is its own app
+			location.href = '/admin'; // full load: opens the dashboard
 		} catch (e) {
 			error = (e as Error).message;
 			busy = false;

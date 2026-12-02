@@ -1,6 +1,7 @@
 <script lang="ts">
 	import ThemeToggle from '#lib/components/ThemeToggle.svelte';
 	import { site } from '#lib/content.ts';
+	import { onMount } from 'svelte';
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import { ICONS, provideMenu } from './menu.ts';
@@ -12,6 +13,11 @@
 	let menuOpen = $state(false);
 	provideMenu(() => (menuOpen = true));
 	afterNavigate(() => (menuOpen = false));
+
+	// Old content-manager links (/admin#/collections/…) now land here: send them on to /admin/cms.
+	onMount(() => {
+		if (location.hash.startsWith('#/')) location.replace(`/admin/cms${location.hash}`);
+	});
 
 	/** Keep ?demo on links while trying the dashboard on your own computer. */
 	const withDemo = (href: string) => (data.demo ? `${href}${href.includes('?') ? '&' : '?'}demo` : href);
@@ -73,7 +79,7 @@
 			<a class="nav-item" href={withDemo('/admin/team')} aria-current={onTeam ? 'page' : undefined}>
 				{@render icon(ICONS.team)}<span>Team</span>
 			</a>
-			<a class="nav-item" href="/admin">{@render icon(ICONS.edit)}<span>Content manager</span></a>
+			<a class="nav-item" href="/admin/cms" data-sveltekit-reload>{@render icon(ICONS.edit)}<span>Content manager</span></a>
 			<a class="nav-item" href="/" target="_blank" rel="noopener noreferrer">
 				{@render icon(ICONS.web)}<span>View website</span><span class="ext" aria-hidden="true">↗</span>
 			</a>
