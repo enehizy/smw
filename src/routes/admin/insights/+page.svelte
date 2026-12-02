@@ -306,7 +306,7 @@
 	}
 
 	.range {
-		margin: -8px 0 0;
+		margin-block: -8px 0; /* keep the page's centring (margin-inline: auto) */
 		color: var(--muted);
 	}
 
@@ -314,7 +314,7 @@
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
 		gap: 16px;
-		margin: 0;
+		margin-block: 0; /* keep the page's centring (margin-inline: auto) */
 		padding: 0;
 		list-style: none;
 	}
