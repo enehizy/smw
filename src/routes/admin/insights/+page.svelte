@@ -1,10 +1,12 @@
 <script lang="ts">
 	import PageHeading from '#lib/components/PageHeading.svelte';
+	import { summarize, type Row } from '#lib/insights.ts';
+	import { goto, replaceState } from '$app/navigation';
+	import { navigating, page } from '$app/state';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 
-	type Row = { label: string; count: number };
 
 	const fmt = (n: number) => n.toLocaleString('en-GB');
 	const monthName = (key: string) =>
@@ -26,7 +28,24 @@
 		}
 	};
 
-	const stats = $derived(data.ready ? data.stats : null);
+	// 7 / 30 / 90 days are cut from the 90 days already loaded, so switching is instant.
+	const RANGES = [7, 30, 90];
+	const initial = Number(page.url.searchParams.get('days'));
+	let range = $state(RANGES.includes(initial) ? initial : 30);
+	const month = $derived(data.ready ? data.month : null);
+
+	function pick(days: number) {
+		hover = null;
+		if (month) {
+			goto(`?days=${days}`); // back from a month: load the last 90 days
+			return;
+		}
+		range = days;
+		replaceState(`?days=${days}`, {}); // keep the choice in the address, without reloading
+	}
+
+	const stats = $derived(data.ready ? summarize(month ? data.days : data.days.slice(-range)) : null);
+	const loading = $derived(!!navigating.to);
 	const eventCount = (name: string) => stats?.events.find((e) => e.label === name)?.count ?? 0;
 	const detail = (key: string): Row[] => stats?.details[key] ?? [];
 	// Visits with no other site recorded came straight in (typed, bookmarked, or an app that hides it).
@@ -73,11 +92,6 @@
 			: []
 	);
 
-	const ranges = [
-		{ value: '7', label: '7 days' },
-		{ value: '30', label: '30 days' },
-		{ value: '90', label: '90 days' }
-	];
 </script>
 
 <svelte:head>
@@ -113,18 +127,19 @@
 		</div>
 	{:else if stats}
 		<nav class="periods" aria-label="Period">
-			{#each ranges as r (r.value)}
-				<a href="?days={r.value}" class="chip" aria-current={data.selected === r.value ? 'page' : undefined}>{r.label}</a>
+			{#each RANGES as d (d)}
+				<button type="button" class="chip" aria-pressed={!month && range === d} onclick={() => pick(d)}>{d} days</button>
 			{/each}
 			{#if data.months.length}
 				<label class="month">
 					<span>Month</span>
 					<select
 						class="field"
-						value={data.months.includes(data.selected) ? data.selected : ''}
+						value={month ?? ''}
 						onchange={(e) => {
 							const v = e.currentTarget.value;
-							if (v) location.search = `?month=${v}`;
+							hover = null;
+							goto(v ? `?month=${v}` : `?days=${range}`);
 						}}
 					>
 						<option value="">Choose a month…</option>
@@ -135,12 +150,16 @@
 		</nav>
 
 		<p class="card-text range">
-			{#if /^\d{4}-\d{2}$/.test(data.selected)}
-				{monthName(data.selected)}
+			{#if loading}
+				Loading…
+			{:else if month}
+				{monthName(month)}
 			{:else}
 				{dayName(stats.start)} – today
 			{/if}
 		</p>
+
+		<div class="results" class:loading>
 
 		<ul class="tiles">
 			{#each tiles as t (t.label)}
@@ -206,6 +225,8 @@
 					{/if}
 				</div>
 			{/each}
+		</div>
+
 		</div>
 
 		<p class="card-text footnote">
@@ -286,7 +307,12 @@
 		font: 500 15px var(--font-heading);
 	}
 
-	.chip[aria-current='page'] {
+	.chip {
+		background: transparent;
+		cursor: pointer;
+	}
+
+	.chip[aria-pressed='true'] {
 		background: var(--red);
 		color: var(--on-accent);
 	}
@@ -308,6 +334,18 @@
 	.range {
 		margin-block: -8px 0; /* keep the page's centring (margin-inline: auto) */
 		color: var(--muted);
+	}
+
+	.results {
+		display: grid;
+		gap: 24px;
+		min-width: 0;
+		transition: opacity 0.15s ease;
+	}
+
+	.results.loading {
+		opacity: 0.5;
+		pointer-events: none;
 	}
 
 	.tiles {

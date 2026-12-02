@@ -1,12 +1,10 @@
 import { redirect } from '@sveltejs/kit';
 import { UMAMI_SHARE_URL } from '$app/env/private';
 import { getMember } from '#lib/server/admin-session.ts';
-import { months, statsConfigured, summary, today } from '#lib/server/stats.ts';
+import { months, readDays, statsConfigured, today } from '#lib/server/stats.ts';
 import type { PageServerLoad } from './$types';
 
 export const prerender = false;
-
-const RANGES = [7, 30, 90] as const;
 
 /** Umami's shared dashboard, linked for comparison while Umami still runs alongside. */
 function shareUrl(value: string | undefined) {
@@ -30,17 +28,19 @@ export const load: PageServerLoad = async ({ cookies, url }) => {
 
 	const end = today();
 	const umami = shareUrl(UMAMI_SHARE_URL);
-	const saved = await months();
 
+	// A month is loaded on its own; otherwise the last 90 days, which the page narrows to 7 or 30
+	// days by itself, so switching between them is instant.
 	const month = url.searchParams.get('month');
-	if (month && /^\d{4}-\d{2}$/.test(month)) {
+	const isMonth = !!month && /^\d{4}-\d{2}$/.test(month);
+	let start = shift(end, -89);
+	let last = end;
+	if (isMonth) {
 		const [y, m] = month.split('-').map(Number);
-		const last = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
-		const stats = await summary(`${month}-01`, last < end ? last : end);
-		return { ready: true as const, months: saved, selected: month, stats, umami };
+		start = `${month}-01`;
+		const monthEnd = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
+		last = monthEnd < end ? monthEnd : end;
 	}
-
-	const days = RANGES.find((d) => String(d) === url.searchParams.get('days')) ?? 30;
-	const stats = await summary(shift(end, -(days - 1)), end);
-	return { ready: true as const, months: saved, selected: String(days), stats, umami };
+	const [saved, days] = await Promise.all([months(), readDays(start, last)]);
+	return { ready: true as const, months: saved, month: isMonth ? month : null, days, umami };
 };

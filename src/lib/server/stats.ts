@@ -1,6 +1,7 @@
 import { createHmac } from 'node:crypto';
 import { ADMIN_SETUP_CODE } from '$app/env/private';
 import { redisConfigured, redisPipeline } from './redis.ts';
+import { EVENTS, type Day } from '#lib/insights.ts';
 
 // The site's own visitor statistics, kept in Upstash Redis for good (no third party, no cookies).
 //
@@ -18,17 +19,6 @@ import { redisConfigured, redisPipeline } from './redis.ts';
 
 export const TIMEZONE = 'Africa/Lagos';
 const PREFIX = 'smw:stats:';
-
-/** Events and the details recorded for each. Anything else is ignored. */
-export const EVENTS: Record<string, string[]> = {
-	Listen: ['release', 'platform'],
-	'Video play': ['video'],
-	'Merch click': ['item'],
-	'Social click': ['platform'],
-	'Call click': [],
-	Enquiry: ['subject'],
-	'Launch sign-up': []
-};
 
 export const statsConfigured = redisConfigured;
 
@@ -117,23 +107,6 @@ export async function recordEvent(name: string, data: Record<string, unknown>) {
 // Reading, for the admin Insights page.
 // ---------------------------------------------------------------------------
 
-export type Row = { label: string; count: number };
-
-export type Summary = {
-	start: string;
-	end: string;
-	visitors: number;
-	pageviews: number;
-	days: { date: string; visitors: number; pageviews: number }[];
-	pages: Row[];
-	referrers: Row[];
-	countries: Row[];
-	devices: Row[];
-	events: Row[];
-	/** Event details, keyed "Listen:release", "Enquiry:subject"… */
-	details: Record<string, Row[]>;
-};
-
 /** Every date from start to end (YYYY-MM-DD, inclusive). */
 export function datesBetween(start: string, end: string) {
 	const out: string[] = [];
@@ -143,13 +116,8 @@ export function datesBetween(start: string, end: string) {
 	return out;
 }
 
-const sorted = (m: Map<string, number>, n = 10): Row[] =>
-	[...m]
-		.map(([label, count]) => ({ label, count }))
-		.sort((a, b) => b.count - a.count)
-		.slice(0, n);
-
-export async function summary(start: string, end: string): Promise<Summary> {
+/** Each day's counters from start to end, in one request. */
+export async function readDays(start: string, end: string): Promise<Day[]> {
 	const dates = datesBetween(start, end);
 	const results = await redisPipeline<string[] | number>(
 		dates.flatMap((d) => [
@@ -157,51 +125,13 @@ export async function summary(start: string, end: string): Promise<Summary> {
 			['PFCOUNT', `${PREFIX + d}:uv`]
 		])
 	);
-
-	const groups = new Map<string, Map<string, number>>();
-	const add = (group: string, label: string, n: number) => {
-		const g = groups.get(group) ?? new Map<string, number>();
-		g.set(label, (g.get(label) ?? 0) + n);
-		groups.set(group, g);
-	};
-
-	const days = dates.map((date, i) => {
+	return dates.map((date, i) => {
 		// Upstash returns a hash as a flat list: field, value, field, value…
 		const flat = (results[i * 2] as string[] | null) ?? [];
-		let pageviews = 0;
-		for (let j = 0; j < flat.length; j += 2) {
-			const field = flat[j];
-			const n = Number(flat[j + 1]) || 0;
-			if (field === 'pv') pageviews = n;
-			else if (field.startsWith('p:')) {
-				const [, event, prop, ...value] = field.split(':');
-				add(`${event}:${prop}`, value.join(':'), n);
-			} else {
-				const at = field.indexOf(':');
-				add(field.slice(0, at), field.slice(at + 1), n);
-			}
-		}
-		return { date, visitors: Number(results[i * 2 + 1]) || 0, pageviews };
+		const fields: Record<string, number> = {};
+		for (let j = 0; j < flat.length; j += 2) fields[flat[j]] = Number(flat[j + 1]) || 0;
+		return { date, visitors: Number(results[i * 2 + 1]) || 0, fields };
 	});
-
-	const details: Record<string, Row[]> = {};
-	for (const [event, props] of Object.entries(EVENTS)) {
-		for (const prop of props) details[`${event}:${prop}`] = sorted(groups.get(`${event}:${prop}`) ?? new Map());
-	}
-
-	return {
-		start,
-		end,
-		visitors: days.reduce((s, d) => s + d.visitors, 0),
-		pageviews: days.reduce((s, d) => s + d.pageviews, 0),
-		days,
-		pages: sorted(groups.get('page') ?? new Map()),
-		referrers: sorted(groups.get('ref') ?? new Map()),
-		countries: sorted(groups.get('country') ?? new Map()),
-		devices: sorted(groups.get('device') ?? new Map(), 3),
-		events: sorted(groups.get('e') ?? new Map(), 20),
-		details
-	};
 }
 
 /** Months that have any statistics, newest first (YYYY-MM). */
