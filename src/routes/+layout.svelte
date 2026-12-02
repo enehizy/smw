@@ -12,7 +12,10 @@
 
 	let { children }: LayoutProps = $props();
 	// The CMS live preview (/admin/preview/…) draws its own header and footer from the draft.
-	const bare = $derived(page.url.pathname.startsWith('/admin/preview/'));
+	// The Insights dashboard is a full-screen app with its own menu.
+	const bare = $derived(
+		page.url.pathname.startsWith('/admin/preview/') || page.url.pathname.startsWith('/admin/insights')
+	);
 	// Admin screens (sign in, setup, invites, team) need no site navigation.
 	const admin = $derived(page.url.pathname.startsWith('/admin'));
 	// Visitor statistics (Umami), once a website ID is set in Site settings. Not counted: local

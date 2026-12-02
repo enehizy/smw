@@ -26,8 +26,10 @@ function shift(date: string, days: number) {
 export const load: PageServerLoad = async ({ cookies, url }) => {
 	// Local only: /admin/insights?demo shows made-up numbers to try the page (no sign-in needed).
 	const demo = import.meta.env.DEV && url.searchParams.has('demo');
-	if (!demo && !(await getMember(cookies))) redirect(303, '/admin/login');
-	if (!demo && !statsConfigured()) return { ready: false as const };
+	const member = demo ? null : await getMember(cookies);
+	if (!demo && !member) redirect(303, '/admin/login');
+	const me = { name: member?.name ?? 'Demo', owner: member?.role === 'owner' };
+	if (!demo && !statsConfigured()) return { ready: false as const, me };
 
 	const end = today();
 	const umami = shareUrl(UMAMI_SHARE_URL);
@@ -48,8 +50,8 @@ export const load: PageServerLoad = async ({ cookies, url }) => {
 		const all = demoDays(datesBetween(shift(end, -364), end));
 		const days = all.filter((d) => d.date >= start && d.date <= last);
 		const saved = [...new Set(all.map((d) => d.date.slice(0, 7)))].reverse();
-		return { ready: true as const, months: saved, month: isMonth ? month : null, days, umami, demo };
+		return { ready: true as const, me, months: saved, month: isMonth ? month : null, days, umami, demo };
 	}
 	const [saved, days] = await Promise.all([months(), readDays(start, last)]);
-	return { ready: true as const, months: saved, month: isMonth ? month : null, days, umami, demo };
+	return { ready: true as const, me, months: saved, month: isMonth ? month : null, days, umami, demo };
 };
