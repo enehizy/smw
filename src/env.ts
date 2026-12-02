@@ -40,6 +40,14 @@ export const variables = defineEnvVars({
 		schema: optional,
 		description: 'Upstash Redis REST token (the read-write one, not read-only).'
 	},
+	UMAMI_API_KEY: {
+		schema: optional,
+		description: 'Umami API key (Umami → Settings → API keys). Lets the admin Insights page read visitor stats.'
+	},
+	UMAMI_API_URL: {
+		schema: optional,
+		description: 'Umami API address. Leave empty for Umami Cloud (https://api.umami.is/v1).'
+	},
 	GITHUB_APP_PRIVATE_KEY: {
 		schema: optional,
 		description:

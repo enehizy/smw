@@ -8,7 +8,7 @@
 		<ul class="socials">
 			{#each site.socials as s (s.name)}
 				<li>
-					<a href={s.href} target="_blank" rel="noopener noreferrer" aria-label={s.name}>
+					<a href={s.href} target="_blank" rel="noopener noreferrer" aria-label={s.name} data-umami-event="Social click" data-umami-event-platform={s.name}>
 						<Icon name={s.icon} />
 					</a>
 				</li>

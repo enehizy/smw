@@ -9,7 +9,7 @@
 		{contactForm.callCardTitle}
 	</h3>
 	{#each site.phones as phone (phone)}
-		<a class="phone" href="tel:{phone.replace(/\s/g, '')}">{phone}</a>
+		<a class="phone" href="tel:{phone.replace(/\s/g, '')}" data-umami-event="Call click">{phone}</a>
 	{/each}
 </div>
 
