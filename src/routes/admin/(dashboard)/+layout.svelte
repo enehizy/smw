@@ -11,11 +11,27 @@
 	let { data, children }: LayoutProps = $props();
 
 	let menuOpen = $state(false);
+	/** Platform stats links fold away; the choice is remembered on this browser. */
+	let platformsOpen = $state(false);
+	const PLATFORMS_KEY = 'smw-dashboard-platforms';
+	function togglePlatforms() {
+		platformsOpen = !platformsOpen;
+		try {
+			localStorage.setItem(PLATFORMS_KEY, platformsOpen ? '1' : '0');
+		} catch {
+			// private browsing: just don't remember it
+		}
+	}
 	provideMenu(() => (menuOpen = true));
 	afterNavigate(() => (menuOpen = false));
 
 	// Old content-manager links (/admin#/collections/…) now land here: send them on to /admin/cms.
 	onMount(() => {
+		try {
+			platformsOpen = localStorage.getItem(PLATFORMS_KEY) === '1';
+		} catch {
+			// keep it folded
+		}
 		if (location.hash.startsWith('#/')) location.replace(`/admin/cms${location.hash}`);
 	});
 
@@ -76,12 +92,23 @@
 			{/each}
 
 			{#if site.statsLinks.length}
-				<p class="nav-label">Platform stats</p>
-				{#each site.statsLinks as l (l.href)}
-					<a class="nav-item" href={l.href} target="_blank" rel="noopener noreferrer">
-						{@render icon(ICONS.chart)}<span>{l.label}</span><span class="ext" aria-hidden="true">↗</span>
-					</a>
-				{/each}
+				<button
+					type="button"
+					class="nav-label group-toggle"
+					aria-expanded={platformsOpen}
+					aria-controls="platform-links"
+					onclick={togglePlatforms}
+				>
+					Platform stats
+					<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+				</button>
+				<div id="platform-links" class="group" hidden={!platformsOpen}>
+					{#each site.statsLinks as l (l.href)}
+						<a class="nav-item" href={l.href} target="_blank" rel="noopener noreferrer">
+							{@render icon(ICONS.chart)}<span>{l.label}</span><span class="ext" aria-hidden="true">↗</span>
+						</a>
+					{/each}
+				</div>
 			{/if}
 
 			<p class="nav-label">Manage</p>
@@ -222,6 +249,48 @@
 		font: 600 11px/16px var(--font-heading);
 		letter-spacing: 0.08em;
 		text-transform: uppercase;
+	}
+
+	/* A folding group heading: looks like the other labels, with a turning arrow. */
+	.group-toggle {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		margin-right: 10px;
+		padding: 0;
+		border: 0;
+		background: none;
+		text-align: left;
+		cursor: pointer;
+	}
+
+	.group-toggle:hover {
+		color: var(--ink);
+	}
+
+	.group-toggle:focus-visible {
+		outline: 2px solid var(--red);
+		outline-offset: 4px;
+		border-radius: 4px;
+	}
+
+	.chev {
+		width: 16px;
+		height: 16px;
+		transition: rotate 0.15s ease;
+	}
+
+	.group-toggle[aria-expanded='true'] .chev {
+		rotate: 180deg;
+	}
+
+	.group {
+		display: grid;
+		gap: 2px;
+	}
+
+	.group[hidden] {
+		display: none;
 	}
 
 	.nav-item {
@@ -457,7 +526,8 @@
 
 	@media (prefers-reduced-motion: reduce) {
 		.side,
-		.scrim {
+		.scrim,
+		.chev {
 			transition: none;
 		}
 	}
