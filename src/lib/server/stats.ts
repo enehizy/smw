@@ -13,6 +13,8 @@ import { EVENTS, type Day } from '#lib/insights.ts';
 //   device:<kind>           page views per Mobile / Tablet / Desktop
 //   e:<event>               clicks or forms, e.g. e:Listen
 //   p:<event>:<prop>:<val>  their details, e.g. p:Listen:release:Anaconda
+//   x:<event>:<a>|<b>       both details together, e.g. x:Listen:Anaconda|Spotify (which platform
+//                           each release's listeners chose)
 // and a HyperLogLog, smw:stats:<day>:uv, estimating unique visitors. Visitors are recognised
 // within one day only, by a hash of their IP address and browser mixed with a secret that
 // changes daily; the address itself is never stored.
@@ -96,10 +98,11 @@ export async function recordEvent(name: string, data: Record<string, unknown>) {
 	if (!props) return;
 	const key = PREFIX + today();
 	const commands: (string | number)[][] = [['HINCRBY', key, `e:${name}`, 1]];
-	for (const prop of props) {
-		const value = clean(data[prop]);
-		if (value) commands.push(['HINCRBY', key, `p:${name}:${prop}:${value}`, 1]);
-	}
+	const values = props.map((prop) => clean(data[prop]).replace(/\|/g, '/'));
+	props.forEach((prop, i) => {
+		if (values[i]) commands.push(['HINCRBY', key, `p:${name}:${prop}:${values[i]}`, 1]);
+	});
+	if (values.length === 2 && values[0] && values[1]) commands.push(['HINCRBY', key, `x:${name}:${values.join('|')}`, 1]);
 	await redisPipeline(commands);
 }
 

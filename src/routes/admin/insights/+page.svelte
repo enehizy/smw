@@ -1,6 +1,6 @@
 <script lang="ts">
 	import PageHeading from '#lib/components/PageHeading.svelte';
-	import { summarize, type Row } from '#lib/insights.ts';
+	import { countOf, pairsOf, seriesOf, summarize, type Day, type Row } from '#lib/insights.ts';
 	import { goto, replaceState } from '$app/navigation';
 	import { navigating, page } from '$app/state';
 	import type { PageProps } from './$types';
@@ -15,6 +15,14 @@
 	const shortDay = (iso: string) =>
 		new Date(`${iso}T00:00:00Z`).toLocaleString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 	const percent = (n: number, total: number) => (total ? `${Math.round((n / total) * 100)}%` : '');
+
+	/** Change against the period before: "▲ 35%", "▼ 12%", "new", or nothing when both are 0. */
+	function change(now: number, before: number) {
+		if (!before) return now ? { text: 'new', up: true } : null;
+		const pct = Math.round(((now - before) / before) * 100);
+		if (!pct) return { text: '±0%', up: true };
+		return { text: `${pct > 0 ? '▲' : '▼'} ${Math.abs(pct)}%`, up: pct > 0 };
+	}
 
 	let countryNames: Intl.DisplayNames | null = null;
 	try {
@@ -38,11 +46,14 @@
 	let day = $state<string | null>(null);
 	let hover = $state<number | null>(null);
 	let expanded = $state<Record<string, boolean>>({});
+	/** The row opened for details, as "<card id>|<row key>". */
+	let opened = $state<string | null>(null);
 	const month = $derived(data.ready ? data.month : null);
 	const loading = $derived(!!navigating.to);
 
 	function pick(days: number) {
 		day = null;
+		opened = null;
 		hover = null;
 		if (month) {
 			goto(`?days=${days}`); // back from a month: load the last 90 days
@@ -52,8 +63,21 @@
 		replaceState(`?days=${days}`, {}); // keep the choice in the address, without reloading
 	}
 
-	const period = $derived(data.ready ? (month ? data.days : data.days.slice(-range)) : []);
-	const stats = $derived(data.ready ? summarize(day ? period.filter((d) => d.date === day) : period) : null);
+	// The days shown, and the same length of time just before them for comparison.
+	const all = $derived<Day[]>(data.ready ? data.days : []);
+	const period = $derived(month ? all.filter((d) => d.date.startsWith(month)) : all.slice(-range));
+	const before = $derived(month ? all.filter((d) => !d.date.startsWith(month)) : all.slice(-2 * range, -range));
+	const current = $derived(day ? period.filter((d) => d.date === day) : period);
+	const previous = $derived.by(() => {
+		if (!day) return before;
+		const i = all.findIndex((d) => d.date === day);
+		return i > 0 ? [all[i - 1]] : [];
+	});
+	const compareLabel = $derived(
+		day ? 'vs the day before' : month ? `vs ${monthName(before[0]?.date.slice(0, 7) ?? month)}` : `vs previous ${range} days`
+	);
+	const stats = $derived(data.ready ? summarize(current) : null);
+	const prevVisitors = $derived(previous.reduce((n, d) => n + d.visitors, 0));
 
 	// Daily chart: always the whole period, with the chosen day highlighted.
 	const chart = $derived(period.map((d) => ({ date: d.date, visitors: d.visitors, pageviews: d.fields.pv ?? 0 })));
@@ -69,15 +93,11 @@
 	const tiles = $derived(
 		stats
 			? [
-					{ label: 'Visitors', value: stats.visitors, note: 'people, counted once a day' },
-					{
-						label: 'Page views',
-						value: stats.pageviews,
-						note: stats.visitors ? `${(stats.pageviews / stats.visitors).toFixed(1)} per visitor` : 'pages opened'
-					},
-					{ label: 'Listen clicks', value: eventCount('Listen'), note: 'to Spotify, Apple Music…' },
-					{ label: 'Video plays', value: eventCount('Video play'), note: 'on the site' },
-					{ label: 'Enquiries', value: eventCount('Enquiry'), note: 'contact form sent' }
+					{ label: 'Visitors', value: stats.visitors, before: prevVisitors },
+					{ label: 'Page views', value: stats.pageviews, before: countOf(previous, 'pv') },
+					{ label: 'Listen clicks', value: eventCount('Listen'), before: countOf(previous, 'e:Listen') },
+					{ label: 'Video plays', value: eventCount('Video play'), before: countOf(previous, 'e:Video play') },
+					{ label: 'Enquiries', value: eventCount('Enquiry'), before: countOf(previous, 'e:Enquiry') }
 				]
 			: []
 	);
@@ -161,11 +181,13 @@
 								title: 'Other actions',
 								hint: 'Calls, socials, shop',
 								rows: [
-									{ label: 'Phone number tapped', count: eventCount('Call click') },
-									{ label: 'Social link clicked', count: eventCount('Social click') },
-									{ label: 'Merch “Buy” clicked', count: eventCount('Merch click') },
-									{ label: 'Shop launch sign-up', count: eventCount('Launch sign-up') }
-								].filter((r) => r.count),
+									{ label: 'Phone number tapped', count: eventCount('Call click'), key: 'e:Call click' },
+									{ label: 'Social link clicked', count: eventCount('Social click'), key: 'e:Social click' },
+									{ label: 'Merch “Buy” clicked', count: eventCount('Merch click'), key: 'e:Merch click' },
+									{ label: 'Shop launch sign-up', count: eventCount('Launch sign-up'), key: 'e:Launch sign-up' }
+								]
+									.filter((r) => r.count)
+									.sort((a, b) => b.count - a.count),
 								empty: 'Phone taps, social links, merch and shop sign-ups.'
 							},
 							{
@@ -189,6 +211,9 @@
 	);
 
 	const SHOW = 5;
+
+	/** What a row's breakdown is called, by card. */
+	const PAIR_TITLE: Record<string, string> = { releases: 'Platforms chosen', platforms: 'Releases that led here' };
 </script>
 
 <svelte:head>
@@ -204,6 +229,37 @@
 		</a>
 	{/snippet}
 </PageHeading>
+
+<!-- A row's details: its trend over the period, best day, and what it splits into. -->
+{#snippet rowDetail(cardId: string, r: Row)}
+	{@const series = seriesOf(period, r.key!)}
+	{@const top = Math.max(1, ...series.map((p) => p.count))}
+	{@const best = series.reduce((a, b) => (b.count > a.count ? b : a), series[0])}
+	{@const pairs = pairsOf(current, r.key!)}
+	{@const pairTotal = pairs.reduce((n, p) => n + p.count, 0)}
+	<div class="detail">
+		<p class="detail-title">
+			{month ? monthName(month) : `Last ${range} days`}, day by day
+			{#if best?.count}<span>· best day {dayName(best.date)} ({fmt(best.count)})</span>{/if}
+		</p>
+		<div class="spark" aria-hidden="true">
+			{#each series as p (p.date)}
+				<span class:picked={day === p.date} style="height: {(p.count / top) * 100}%" title="{dayName(p.date)}: {p.count}"></span>
+			{/each}
+		</div>
+		{#if pairs.length}
+			<p class="detail-title">{PAIR_TITLE[cardId] ?? 'Breakdown'}</p>
+			<ul class="pairs">
+				{#each pairs as p (p.label)}
+					<li><span>{p.label}</span><b>{fmt(p.count)}</b><span class="row-share">{percent(p.count, pairTotal)}</span></li>
+				{/each}
+			</ul>
+		{/if}
+		{#if r.key!.startsWith('page:')}
+			<a class="more" href={r.key!.slice(5)} target="_blank" rel="noopener noreferrer">Open this page ↗</a>
+		{/if}
+	</div>
+{/snippet}
 
 <section class="section stack" aria-labelledby="insights-heading">
 	<div class="intro">
@@ -271,7 +327,12 @@
 					<li class="tile">
 						<span class="tile-label">{t.label}</span>
 						<span class="tile-value">{fmt(t.value)}</span>
-						<span class="tile-note">{t.note}</span>
+						{#if change(t.value, t.before)}
+							{@const c = change(t.value, t.before)!}
+							<span class="tile-note"><span class="delta" class:down={!c.up}>{c.text}</span> {compareLabel}</span>
+						{:else}
+							<span class="tile-note">{compareLabel}: none either</span>
+						{/if}
 					</li>
 				{/each}
 			</ul>
@@ -329,16 +390,33 @@
 								{#if c.rows.length}
 									<ol class="rows">
 										{#each open ? c.rows : c.rows.slice(0, SHOW) as r, i (r.label)}
-											<li>
-												<span class="rank" aria-hidden="true">{i + 1}</span>
-												<span class="row-main">
-													<span class="row-line">
-														<span class="row-label" title={r.label}>{r.label}</span>
-														<span class="row-count">{fmt(r.count)}</span>
-														<span class="row-share">{percent(r.count, total)}</span>
+											{@const id = `${c.id}|${r.key}`}
+											{@const isOpen = !!r.key && opened === id}
+											{@const delta = r.key ? change(r.count, countOf(previous, r.key)) : null}
+											<li class:open={isOpen}>
+												{#snippet rowBody()}
+													<span class="rank" aria-hidden="true">{i + 1}</span>
+													<span class="row-main">
+														<span class="row-line">
+															<span class="row-label" title={r.label}>{r.label}</span>
+															<span class="row-count">{fmt(r.count)}</span>
+															<span class="row-share">{percent(r.count, total)}</span>
+														</span>
+														<span class="row-track"><span class="row-bar" style="width: {(r.count / max) * 100}%"></span></span>
+														{#if delta}<span class="row-delta" class:down={!delta.up}>{delta.text} {compareLabel}</span>{/if}
 													</span>
-													<span class="row-track"><span class="row-bar" style="width: {(r.count / max) * 100}%"></span></span>
-												</span>
+												{/snippet}
+												{#if r.key}
+													<button type="button" class="row" aria-expanded={isOpen} onclick={() => (opened = isOpen ? null : id)}>
+														{@render rowBody()}
+														<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+													</button>
+												{:else}
+													<div class="row">{@render rowBody()}</div>
+												{/if}
+												{#if isOpen && r.key}
+													{@render rowDetail(c.id, r)}
+												{/if}
 											</li>
 										{/each}
 									</ol>
@@ -684,17 +762,149 @@
 
 	.rows {
 		display: grid;
-		gap: 12px;
+		gap: 4px;
 		margin: 12px 0 0;
 		padding: 0;
 		list-style: none;
 	}
 
-	/* Each row: rank, then label · count · share, with a thin bar underneath sized to the count. */
+	/* Each row: rank, then label · count · share, with a thin bar underneath sized to the count.
+	   Rows with details are buttons that open them underneath. */
 	.rows li {
+		display: grid;
+		gap: 8px;
+		margin-inline: -8px;
+		border-radius: 8px;
+	}
+
+	.rows li.open {
+		background: var(--bg);
+	}
+
+	.row {
 		display: flex;
 		align-items: flex-start;
 		gap: 12px;
+		width: 100%;
+		padding: 6px 8px;
+		border: 0;
+		border-radius: 8px;
+		background: none;
+		color: inherit;
+		font: inherit;
+		text-align: left;
+	}
+
+	button.row {
+		cursor: pointer;
+	}
+
+	button.row:hover {
+		background: var(--blush-strong);
+	}
+
+	.rows li.open button.row:hover {
+		background: none;
+	}
+
+	button.row:focus-visible {
+		outline: 2px solid var(--red);
+		outline-offset: 0;
+	}
+
+	.chev {
+		flex: none;
+		width: 18px;
+		height: 18px;
+		margin-top: 2px;
+		color: var(--muted);
+		transition: transform 0.15s ease;
+	}
+
+	.chev path {
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+
+	.rows li.open .chev {
+		transform: rotate(180deg);
+	}
+
+	/* Change against the period before: rises in ink, falls muted. */
+	.row-delta,
+	.delta {
+		font-size: 13px;
+		font-weight: 600;
+		color: var(--ink);
+	}
+
+	.row-delta.down,
+	.delta.down {
+		font-weight: 500;
+		color: var(--muted);
+	}
+
+	.detail {
+		display: grid;
+		gap: 8px;
+		padding: 0 8px 12px 42px;
+	}
+
+	.detail-title {
+		font: 600 13px var(--font-heading);
+		color: var(--ink);
+	}
+
+	.detail-title span {
+		font-weight: 400;
+		color: var(--muted);
+	}
+
+	.spark {
+		display: flex;
+		align-items: flex-end;
+		gap: 1px;
+		height: 48px;
+		border-bottom: 1px solid var(--line);
+	}
+
+	.spark span {
+		flex: 1;
+		min-height: 1px;
+		border-radius: 2px 2px 0 0;
+		background: var(--red);
+		opacity: 0.8;
+	}
+
+	.spark span.picked {
+		opacity: 1;
+		box-shadow: 0 0 0 1px var(--red);
+	}
+
+	.pairs {
+		display: grid;
+		gap: 4px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		font-size: 14px;
+	}
+
+	.pairs li {
+		display: flex;
+		gap: 8px;
+		align-items: baseline;
+	}
+
+	.pairs li span:first-child {
+		flex: 1;
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 
 	.rank {

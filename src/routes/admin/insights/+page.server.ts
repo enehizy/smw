@@ -29,15 +29,15 @@ export const load: PageServerLoad = async ({ cookies, url }) => {
 	const end = today();
 	const umami = shareUrl(UMAMI_SHARE_URL);
 
-	// A month is loaded on its own; otherwise the last 90 days, which the page narrows to 7 or 30
-	// days by itself, so switching between them is instant.
+	// A month is loaded with the month before it; otherwise the last 180 days. The page narrows
+	// them to 7 / 30 / 90 days itself (instant switching) and compares each with the period before.
 	const month = url.searchParams.get('month');
 	const isMonth = !!month && /^\d{4}-\d{2}$/.test(month);
-	let start = shift(end, -89);
+	let start = shift(end, -179);
 	let last = end;
 	if (isMonth) {
 		const [y, m] = month.split('-').map(Number);
-		start = `${month}-01`;
+		start = new Date(Date.UTC(y, m - 2, 1)).toISOString().slice(0, 10);
 		const monthEnd = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
 		last = monthEnd < end ? monthEnd : end;
 	}
