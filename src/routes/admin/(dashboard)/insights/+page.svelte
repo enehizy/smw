@@ -289,15 +289,26 @@
 			<ul class="kpis" aria-label="Totals. Choose one to chart it.">
 				{#each kpis as k (k.key)}
 					{@const c = change(k.value, k.before)}
-					{@const top = Math.max(1, ...k.spark)}
+					{@const week = k.spark.slice(-7)}
+					{@const top = Math.max(1, ...week)}
 					<li>
-						<button type="button" class="kpi" aria-pressed={metric === k.key} onclick={() => (metric = k.key)}>
+						<button
+							type="button"
+							class="kpi"
+							aria-pressed={metric === k.key}
+							title={c ? `${c.text} ${compareLabel}` : undefined}
+							onclick={() => (metric = k.key)}
+						>
 							<span class="kpi-label">{k.label}</span>
 							<span class="kpi-value">{fmt(k.value)}</span>
-							<span class="kpi-delta" class:down={c && !c.up}>{c ? c.text : '–'} <span>{compareLabel}</span></span>
-							<svg class="kpi-spark" viewBox="0 0 {Math.max(1, k.spark.length - 1)} 20" preserveAspectRatio="none" aria-hidden="true">
-								<polyline points={k.spark.map((v, i) => `${i},${20 - (v / top) * 18 - 1}`).join(' ')} />
+							<!-- The last 7 days of the period, today on the right. -->
+							<svg class="kpi-bars" viewBox="0 0 64 28" aria-hidden="true">
+								{#each week as v, i (i)}
+									{@const h = Math.max(2, (v / top) * 26)}
+									<rect x={i * 9.5} y={28 - h} width="6.5" height={h} rx="1.5" />
+								{/each}
 							</svg>
+							<span class="kpi-delta" class:down={c && !c.up}>{c ? c.text : '–'}</span>
 						</button>
 					</li>
 				{/each}
@@ -506,14 +517,19 @@
 		font-weight: 500;
 	}
 
-	/* KPI cards: pick one to chart it. */
+	/* KPI cards: compact, with the last 7 days as mini bars. Pick one to chart it. */
 	.kpis {
+		--up: #1d7a3d;
 		display: grid;
 		grid-template-columns: repeat(5, minmax(0, 1fr));
-		gap: 16px;
+		gap: 12px;
 		margin: 0;
 		padding: 0;
 		list-style: none;
+	}
+
+	:global(:root[data-theme='dark']) .kpis {
+		--up: #6fd28f;
 	}
 
 	.kpis li {
@@ -521,78 +537,82 @@
 	}
 
 	.kpi {
-		position: relative;
 		display: grid;
-		align-content: start;
-		gap: 2px;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: end;
+		gap: 4px 12px;
 		width: 100%;
-		padding: 18px 18px 0;
-		overflow: hidden;
+		padding: 14px 16px;
 		border: 1px solid var(--line);
-		border-radius: var(--radius);
+		border-radius: 12px;
 		background: var(--panel);
 		color: inherit;
 		font: inherit;
 		text-align: left;
 		cursor: pointer;
 		transition:
-			border-color 0.15s ease,
-			box-shadow 0.15s ease;
+			background-color 0.15s ease,
+			border-color 0.15s ease;
 	}
 
 	.kpi:hover {
-		box-shadow: 0 6px 20px rgb(0 0 0 / 0.06);
+		border-color: var(--line-strong);
 	}
 
 	.kpi[aria-pressed='true'] {
 		border-color: var(--red);
-		box-shadow: inset 0 3px 0 var(--red);
+		background: var(--red);
+		color: var(--on-accent);
 	}
 
 	.kpi-label {
+		grid-column: 1 / -1;
 		color: var(--muted);
-		font: 500 14px/20px var(--font-heading);
+		font: 500 13px/18px var(--font-heading);
 	}
 
 	.kpi-value {
-		font: 400 36px/1.15 var(--font-display);
-		letter-spacing: 0.01em;
+		font: 600 24px/1.15 var(--font-heading);
 		font-variant-numeric: tabular-nums;
 	}
 
+	.kpi-bars {
+		grid-row: 2 / span 2;
+		grid-column: 2;
+		width: 64px;
+		height: 28px;
+	}
+
+	.kpi-bars rect {
+		fill: var(--red);
+		opacity: 0.35;
+	}
+
+	.kpi-bars rect:last-child {
+		opacity: 1;
+	}
+
 	.kpi-delta {
-		color: var(--ink);
-		font-size: 13px;
+		color: var(--up);
+		font-size: 12px;
 		font-weight: 600;
 	}
 
 	.kpi-delta.down {
-		color: var(--muted);
+		color: var(--red-text);
 	}
 
-	.kpi-delta span {
-		color: var(--muted);
-		font-weight: 400;
+	.kpi[aria-pressed='true'] :is(.kpi-label, .kpi-delta) {
+		color: var(--on-accent);
+		opacity: 0.85;
 	}
 
-	.kpi-spark {
-		display: block;
-		width: calc(100% + 36px);
-		height: 34px;
-		margin: 10px -18px 0;
-		overflow: visible;
-	}
-
-	.kpi-spark polyline {
-		fill: none;
-		stroke: var(--red);
-		stroke-width: 1.5;
-		stroke-linejoin: round;
-		vector-effect: non-scaling-stroke;
+	.kpi[aria-pressed='true'] .kpi-bars rect {
+		fill: var(--on-accent);
 		opacity: 0.5;
 	}
 
-	.kpi[aria-pressed='true'] .kpi-spark polyline {
+	.kpi[aria-pressed='true'] .kpi-bars rect:last-child {
 		opacity: 1;
 	}
 
@@ -689,7 +709,7 @@
 
 		.kpis {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
-			gap: 12px;
+			gap: 10px;
 		}
 
 		.kpis li,
@@ -702,21 +722,15 @@
 		}
 
 		.kpi {
-			padding: 14px 14px 0;
+			padding: 12px 14px;
 		}
 
 		.kpi-value {
-			font-size: 28px;
+			font-size: 22px;
 		}
 
-		.kpi-delta span {
-			display: none;
-		}
-
-		.kpi-spark {
-			width: calc(100% + 28px);
-			height: 26px;
-			margin-inline: -14px;
+		.kpi-bars {
+			width: 52px;
 		}
 	}
 
