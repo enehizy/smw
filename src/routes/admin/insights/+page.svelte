@@ -77,6 +77,8 @@
 		day ? 'vs the day before' : month ? `vs ${monthName(before[0]?.date.slice(0, 7) ?? month)}` : `vs previous ${range} days`
 	);
 	const stats = $derived(data.ready ? summarize(current) : null);
+	// Nothing recorded in any loaded day yet: one clear message instead of a page of empty cards.
+	const hasData = $derived(all.some((d) => d.visitors || Object.keys(d.fields).length));
 	const prevVisitors = $derived(previous.reduce((n, d) => n + d.visitors, 0));
 
 	// Daily chart: always the whole period, with the chosen day highlighted.
@@ -321,7 +323,21 @@
 			{/if}
 		</div>
 
-		<div class="results" class:loading>
+		{#if !hasData && !loading}
+			<div class="card waiting">
+				<h3 class="title-md">No visits recorded yet</h3>
+				<p class="body-text">
+					The website starts counting as soon as this version is live. Open the site on your phone, play a video or pick
+					a platform on a release, then come back here: the numbers show within seconds.
+				</p>
+				<p class="card-text">
+					Visits while someone runs the site on their own computer (localhost) are never counted, so the real numbers
+					stay clean.
+				</p>
+			</div>
+		{/if}
+
+		<div class="results" class:loading hidden={!hasData && !loading}>
 			<ul class="tiles">
 				{#each tiles as t (t.label)}
 					<li class="tile">
@@ -375,7 +391,7 @@
 
 			{#each groups as g (g.title)}
 				<div class="group">
-					<h3 class="group-title">{g.title}</h3>
+					<h3 class="section-heading group-title">{g.title}</h3>
 					<div class="lists">
 						{#each g.cards as c (c.id)}
 							{@const total = c.rows.reduce((n, r) => n + r.count, 0)}
@@ -484,14 +500,27 @@
 		max-width: 70ch;
 	}
 
+	/* Cards as on the rest of the site (news, team): blush, 10px corners, 24px padding. */
 	.card {
 		display: grid;
 		align-content: start;
 		gap: 8px;
 		min-width: 0;
-		padding: 20px 24px;
+		padding: 24px;
 		border-radius: var(--radius);
 		background: var(--blush);
+	}
+
+	.waiting {
+		gap: 12px;
+	}
+
+	.waiting p {
+		max-width: 70ch;
+	}
+
+	.results[hidden] {
+		display: none;
 	}
 
 	.card h3,
@@ -513,14 +542,17 @@
 		gap: 8px 10px;
 	}
 
+	/* Period buttons: the site's outlined button, compact. */
 	.chip {
-		padding: 6px 16px;
+		min-height: 40px;
+		padding: 6px 18px;
 		border: 1px solid var(--red);
-		border-radius: 999px;
+		border-radius: var(--radius);
 		background: transparent;
 		color: var(--red-text);
-		font: 500 15px var(--font-heading);
+		font: 500 16px/24px var(--font-heading);
 		cursor: pointer;
+		transition: background-color 0.15s ease;
 	}
 
 	.chip:hover {
@@ -542,7 +574,7 @@
 
 	.month select {
 		width: auto;
-		min-height: 38px;
+		min-height: 40px;
 		padding-block: 4px;
 	}
 
@@ -607,19 +639,22 @@
 
 	.tile {
 		display: grid;
-		gap: 2px;
-		padding: 18px 20px;
+		gap: 4px;
+		padding: 24px;
 		border-radius: var(--radius);
 		background: var(--blush);
 	}
 
 	.tile-label {
-		font: 500 14px var(--font-heading);
+		font: 500 16px/24px var(--font-heading);
 		color: var(--muted);
 	}
 
+	/* Big numbers in the site's display face (Anton), as its page titles. */
 	.tile-value {
-		font: 600 32px/1.2 var(--font-heading);
+		font: 400 44px/1.1 var(--font-display);
+		letter-spacing: 0.01em;
+		color: var(--ink);
 		font-variant-numeric: tabular-nums;
 	}
 
@@ -711,19 +746,24 @@
 	}
 
 	.group-title {
-		margin: 8px 0 0;
-		font: 600 20px/28px var(--font-heading);
+		margin: 16px 0 0;
 	}
 
 	.lists {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
-		gap: 16px;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+		gap: 24px;
 	}
 
+	/* The news cards' hover lift. */
 	.list {
 		gap: 4px;
 		border: 1px solid transparent;
+		transition: box-shadow 0.15s ease;
+	}
+
+	.list:not(.empty):hover {
+		box-shadow: 0 8px 24px rgb(148 21 37 / 0.12);
 	}
 
 	/* Nothing yet: a quiet outline instead of a filled card. */
@@ -739,13 +779,9 @@
 		gap: 12px;
 	}
 
-	.list-head h4 {
-		font-size: 18px;
-		line-height: 26px;
-	}
-
 	.total {
-		font: 600 18px var(--font-heading);
+		font: 400 24px/28px var(--font-display);
+		color: var(--red-text);
 		font-variant-numeric: tabular-nums;
 	}
 
@@ -984,8 +1020,13 @@
 	}
 
 	@media (max-width: 600px) {
-		.card {
+		.card,
+		.tile {
 			padding: 16px;
+		}
+
+		.tile-value {
+			font-size: 36px;
 		}
 
 		.month {
@@ -998,7 +1039,9 @@
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.results {
+		.results,
+		.list,
+		.chev {
 			transition: none;
 		}
 	}
