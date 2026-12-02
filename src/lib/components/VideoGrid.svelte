@@ -27,8 +27,8 @@
 					class="thumb"
 					type="button"
 					aria-label="Play {video.title}"
-					data-umami-event="Video play"
-					data-umami-event-video={video.title}
+					data-track="Video play"
+					data-track-video={video.title}
 					onclick={() => play(video)}
 				>
 					<img src="https://i.ytimg.com/vi/{video.youtubeId}/hqdefault.jpg" alt="" loading="lazy" width="480" height="360" />

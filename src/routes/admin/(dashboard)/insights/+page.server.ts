@@ -1,19 +1,8 @@
-import { UMAMI_SHARE_URL } from '$app/env/private';
 import { datesBetween, months, readDays, statsConfigured, today } from '#lib/server/stats.ts';
 import { demoDays } from '#lib/server/stats-demo.ts';
 import type { PageServerLoad } from './$types';
 
 export const prerender = false;
-
-/** Umami's shared dashboard, linked for comparison while Umami still runs alongside. */
-function shareUrl(value: string | undefined) {
-	try {
-		const u = new URL(value ?? '');
-		return u.protocol === 'https:' && u.pathname.includes('/share/') ? u.href : null;
-	} catch {
-		return null;
-	}
-}
 
 function shift(date: string, days: number) {
 	const d = new Date(`${date}T12:00:00Z`);
@@ -27,7 +16,6 @@ export const load: PageServerLoad = async ({ parent, url }) => {
 	if (!demo && !statsConfigured()) return { ready: false as const };
 
 	const end = today();
-	const umami = shareUrl(UMAMI_SHARE_URL);
 
 	// A month is loaded with the month before it; otherwise the last 180 days. The page narrows
 	// them to 7 / 30 / 90 days itself (instant switching) and compares each with the period before.
@@ -45,8 +33,8 @@ export const load: PageServerLoad = async ({ parent, url }) => {
 		const all = demoDays(datesBetween(shift(end, -364), end));
 		const days = all.filter((d) => d.date >= start && d.date <= last);
 		const saved = [...new Set(all.map((d) => d.date.slice(0, 7)))].reverse();
-		return { ready: true as const, months: saved, month: isMonth ? month : null, days, umami, demo };
+		return { ready: true as const, months: saved, month: isMonth ? month : null, days, demo };
 	}
 	const [saved, days] = await Promise.all([months(), readDays(start, last)]);
-	return { ready: true as const, months: saved, month: isMonth ? month : null, days, umami, demo };
+	return { ready: true as const, months: saved, month: isMonth ? month : null, days, demo };
 };

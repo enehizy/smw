@@ -29,9 +29,9 @@
 			href={release.link}
 			target="_blank"
 			rel="noopener noreferrer"
-			data-umami-event="Listen"
-			data-umami-event-release={release.title}
-			data-umami-event-platform={site.allPlatformsLabel || 'All platforms'}
+			data-track="Listen"
+			data-track-release={release.title}
+			data-track-platform={site.allPlatformsLabel || 'All platforms'}
 			aria-label="Listen to {release.title} (opens in a new tab)">
 			{@render card()}
 		</a>
@@ -54,9 +54,9 @@
 							href={release.links[p.key]}
 							target="_blank"
 							rel="noopener noreferrer"
-							data-umami-event="Listen"
-							data-umami-event-release={release.title}
-							data-umami-event-platform={p.label}
+							data-track="Listen"
+							data-track-release={release.title}
+							data-track-platform={p.label}
 						>
 							{p.label}<span aria-hidden="true">↗</span>
 						</a>
@@ -69,9 +69,9 @@
 							href={release.link}
 							target="_blank"
 							rel="noopener noreferrer"
-							data-umami-event="Listen"
-							data-umami-event-release={release.title}
-							data-umami-event-platform={site.allPlatformsLabel || 'All platforms'}
+							data-track="Listen"
+							data-track-release={release.title}
+							data-track-platform={site.allPlatformsLabel || 'All platforms'}
 						>
 							{site.allPlatformsLabel}<span aria-hidden="true">↗</span>
 						</a>

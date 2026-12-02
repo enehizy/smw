@@ -583,7 +583,6 @@ collections:
                 fields:
                   - { name: label, label: Name, widget: string, hint: e.g. Spotify for Artists }
                   - { name: url, label: Link, widget: string, hint: 'e.g. https://artists.spotify.com' }
-              - { name: umamiWebsiteId, label: Umami website ID, widget: string, required: false, hint: 'Optional extra statistics in Umami (umami.is). Umami → Websites → your site → Edit → Website ID (looks like 1a2b3c4d-…). Leave empty to turn Umami off.' }
           - name: advanced
             label: Advanced (rarely needed)
             widget: object

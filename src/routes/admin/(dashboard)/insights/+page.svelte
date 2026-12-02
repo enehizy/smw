@@ -367,12 +367,6 @@
 				<RankList title={tab.list} hint={tab.hint} rows={tab.rows} empty={tab.empty} pairTitle={tab.pairTitle} limit={10} {...common} />
 			{/key}
 		{/if}
-
-		<p class="foot muted">
-			▲ ▼ show the change {compareLabel}. Counted by the website itself and kept for good: only totals, no names, e-mail
-			or IP addresses. Ad blockers don’t affect these numbers.
-			{#if data.umami}<a href={data.umami} target="_blank" rel="noopener noreferrer">Compare with Umami</a>.{/if}
-		</p>
 	{/if}
 </main>
 
@@ -659,11 +653,6 @@
 	.glance-icon svg {
 		width: 16px;
 		height: 16px;
-	}
-
-	.foot a {
-		color: var(--red-text);
-		text-decoration: underline;
 	}
 
 	/* ---- Narrower screens ---- */

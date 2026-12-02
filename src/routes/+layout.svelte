@@ -4,7 +4,6 @@
 	import Footer from '#lib/components/Footer.svelte';
 	import BackToTop from '#lib/components/BackToTop.svelte';
 	import { page } from '$app/state';
-	import { site } from '#lib/content.ts';
 	import { pageview, trackClicks } from '#lib/analytics.ts';
 	import { afterNavigate } from '$app/navigation';
 	import { onMount } from 'svelte';
@@ -20,10 +19,6 @@
 	);
 	// Admin screens (sign in, setup, invites, team) need no site navigation.
 	const admin = $derived(page.url.pathname.startsWith('/admin'));
-	// Visitor statistics (Umami), once a website ID is set in Site settings. Not counted: local
-	// development and the admin screens, so editors don't inflate the numbers.
-	const umamiId = site.umamiWebsiteId;
-
 	// The site's own statistics (admin → Insights): a page view per page, and marked clicks.
 	let first = true;
 	afterNavigate(({ to }) => {
@@ -34,12 +29,6 @@
 	});
 	onMount(trackClicks);
 </script>
-
-<svelte:head>
-	{#if umamiId && !import.meta.env.DEV && !admin}
-		<script defer src="https://cloud.umami.is/script.js" data-website-id={umamiId}></script>
-	{/if}
-</svelte:head>
 
 {#if bare}
 	{@render children()}

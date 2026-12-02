@@ -7,28 +7,53 @@
 	import CallCard from '#lib/components/CallCard.svelte';
 	import { onMount } from 'svelte';
 
-	// Artist slider: the artists are stacked and the next one fades in over the current one.
-	// Autoplay moves on every few seconds and loops; it pauses while the slider is hovered,
-	// touched or focused and while the tab is hidden. The arrows and a swipe also fade between
-	// artists and restart the wait. Visitors who ask for reduced motion get no autoplay and no fade.
+	// Artist slider: the artists are stacked in one frame and slide sideways between each other.
+	// Going forward the next artist pushes in from the right and the current one leaves to the
+	// left; going back runs the other way. Autoplay moves on every few seconds and loops; it pauses
+	// while the slider is hovered, touched or focused and while the tab is hidden. The arrows and a
+	// swipe slide too and restart the wait. Visitors who ask for reduced motion get no autoplay and
+	// no slide.
 	const AUTOPLAY_MS = 5000;
+	const SLIDE_MS = 450;
+	const SLIDE_EASE = 'cubic-bezier(0.65, 0, 0.35, 1)';
 	let index = $state(0);
 	let hovered = $state(false);
 	let focused = $state(false);
+	let stage: HTMLUListElement | undefined = $state();
 	let timer: ReturnType<typeof setInterval> | undefined;
 
-	const go = (to: number) => (index = (to + artists.length) % artists.length);
+	const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+	/** Move to artist `to`; `dir` is 1 for forward (slides left) and -1 for back. */
+	function go(to: number, dir: 1 | -1) {
+		const from = index;
+		index = (to + artists.length) % artists.length;
+		if (from === index || !stage || reducedMotion()) return;
+		const leaving = stage.children[from] as HTMLElement | undefined;
+		const arriving = stage.children[index] as HTMLElement | undefined;
+		for (const el of [leaving, arriving]) el?.getAnimations().forEach((a) => a.cancel());
+		const timing = { duration: SLIDE_MS, easing: SLIDE_EASE };
+		arriving?.animate([{ transform: `translateX(${dir * 100}%)` }, { transform: 'translateX(0)' }], timing);
+		// Keep the leaving artist visible until it has slid out.
+		leaving?.animate(
+			[
+				{ transform: 'translateX(0)', visibility: 'visible' },
+				{ transform: `translateX(${-dir * 100}%)`, visibility: 'visible' }
+			],
+			timing
+		);
+	}
 
 	function restartAutoplay() {
 		clearInterval(timer);
-		if (artists.length < 2 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+		if (artists.length < 2 || reducedMotion()) return;
 		timer = setInterval(() => {
-			if (!hovered && !focused && !document.hidden) go(index + 1);
+			if (!hovered && !focused && !document.hidden) go(index + 1, 1);
 		}, AUTOPLAY_MS);
 	}
 
-	function step(to: number) {
-		go(to);
+	function step(to: number, dir: 1 | -1) {
+		go(to, dir);
 		restartAutoplay();
 	}
 
@@ -41,7 +66,7 @@
 		if (startX === null) return;
 		const dx = e.clientX - startX;
 		startX = null;
-		if (Math.abs(dx) > 40) step(index + (dx < 0 ? 1 : -1));
+		if (Math.abs(dx) > 40) step(index + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1);
 	}
 
 	onMount(() => {
@@ -84,11 +109,11 @@
 		onfocusout={(e) => (focused = e.currentTarget.contains(e.relatedTarget as Node | null))}
 	>
 		{#if artists.length > 1}
-			<button type="button" class="slide-btn prev" aria-label="Previous artist" onclick={() => step(index - 1)}>
+			<button type="button" class="slide-btn prev" aria-label="Previous artist" onclick={() => step(index - 1, -1)}>
 				<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
 			</button>
 		{/if}
-		<ul class="artist-stage">
+		<ul class="artist-stage" bind:this={stage}>
 			{#each artists as a, i (a.slug)}
 				<li
 					class:active={i === index}
@@ -104,7 +129,7 @@
 			{/each}
 		</ul>
 		{#if artists.length > 1}
-			<button type="button" class="slide-btn next" aria-label="Next artist" onclick={() => step(index + 1)}>
+			<button type="button" class="slide-btn next" aria-label="Next artist" onclick={() => step(index + 1, 1)}>
 				<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="m7.5 4 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
 			</button>
 		{/if}
@@ -258,7 +283,8 @@
 		cursor: default;
 	}
 
-	/* All artists stacked in one frame; the active one is shown and the others fade out. */
+	/* All artists stacked in one frame; only the active one is shown. The sideways slide
+	   between them is run from the script (see go()). */
 	.artist-stage {
 		display: grid;
 		margin: 0;
@@ -271,26 +297,11 @@
 
 	.artist-stage li {
 		grid-area: 1 / 1;
-		opacity: 0;
 		visibility: hidden;
-		transition:
-			opacity 0.9s ease,
-			visibility 0s linear 0.9s;
 	}
 
 	.artist-stage li.active {
-		opacity: 1;
 		visibility: visible;
-		transition:
-			opacity 0.9s ease,
-			visibility 0s;
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.artist-stage li,
-		.artist-stage li.active {
-			transition: none;
-		}
 	}
 
 	.artist-card {

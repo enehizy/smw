@@ -32,8 +32,8 @@
 			{href}
 			target={external ? '_blank' : undefined}
 			rel={external ? 'noopener noreferrer' : undefined}
-			data-umami-event="Merch click"
-			data-umami-event-item={item.name}
+			data-track="Merch click"
+			data-track-item={item.name}
 			aria-label="{buyLabel}: {item.name}{external ? ' (opens in a new tab)' : ''}"
 		>
 			{buyLabel}
