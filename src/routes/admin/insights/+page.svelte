@@ -11,7 +11,6 @@
 		new Date(`${key}-01T00:00:00Z`).toLocaleString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 	const dayName = (iso: string) =>
 		new Date(`${iso}T00:00:00Z`).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
-	const duration = (s: number) => (s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, '0')}s`);
 
 	let countryNames: Intl.DisplayNames | null = null;
 	try {
@@ -26,11 +25,12 @@
 			return code;
 		}
 	};
-	const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-	const referrer = (s: string) => (s === '(none)' ? 'Direct / unknown' : s.replace(/^www\./, ''));
 
 	const stats = $derived(data.ready ? data.stats : null);
 	const eventCount = (name: string) => stats?.events.find((e) => e.label === name)?.count ?? 0;
+	const detail = (key: string): Row[] => stats?.details[key] ?? [];
+	// Visits with no other site recorded came straight in (typed, bookmarked, or an app that hides it).
+	const direct = $derived(stats ? Math.max(0, stats.visitors - stats.referrers.reduce((n, r) => n + r.count, 0)) : 0);
 
 	// Daily chart: visitors per day as bars, hover or focus a bar for the numbers.
 	const days = $derived(stats?.days ?? []);
@@ -42,8 +42,8 @@
 	const tiles = $derived(
 		stats
 			? [
-					{ label: 'Visitors', value: stats.visitors, note: `${fmt(stats.visits)} visits` },
-					{ label: 'Page views', value: stats.pageviews, note: `avg. visit ${duration(stats.avgVisitSeconds)}` },
+					{ label: 'Visitors', value: stats.visitors, note: 'different people each day' },
+					{ label: 'Page views', value: stats.pageviews, note: stats.visitors ? `${(stats.pageviews / stats.visitors).toFixed(1)} per visitor` : 'pages opened' },
 					{ label: 'Listen clicks', value: eventCount('Listen'), note: 'to Spotify, Apple Music…' },
 					{ label: 'Video plays', value: eventCount('Video play'), note: 'on the site' },
 					{ label: 'Enquiries', value: eventCount('Enquiry'), note: 'contact form sent' }
@@ -54,16 +54,20 @@
 	const lists = $derived(
 		stats
 			? [
-					{ title: 'Most listened releases', hint: 'Clicks on a release’s listen links', rows: stats.releases },
-					{ title: 'Streaming platforms', hint: 'Which platform listeners chose', rows: stats.platforms },
-					{ title: 'Most played videos', hint: 'Plays on the site', rows: stats.videos },
-					{ title: 'Top pages', hint: 'Page views', rows: stats.pages },
-					{ title: 'Where visitors come from', hint: 'Sites and apps that sent people here', rows: stats.referrers.map((r) => ({ ...r, label: referrer(r.label) })) },
-					{ title: 'Countries', hint: 'Visitors', rows: stats.countries.map((r) => ({ ...r, label: country(r.label) })) },
-					{ title: 'Devices', hint: 'Visitors', rows: stats.devices.map((r) => ({ ...r, label: capital(r.label) })) },
-					{ title: 'Enquiries by subject', hint: 'Contact form messages sent', rows: stats.enquiries },
-					{ title: 'Social links', hint: 'Clicks in the footer', rows: stats.socials },
-					{ title: 'Merch', hint: 'Clicks on “Buy”', rows: stats.merch },
+					{ title: 'Most listened releases', hint: 'Clicks on a release’s listen links', rows: detail('Listen:release') },
+					{ title: 'Streaming platforms', hint: 'Which platform listeners chose', rows: detail('Listen:platform') },
+					{ title: 'Most played videos', hint: 'Plays on the site', rows: detail('Video play:video') },
+					{ title: 'Top pages', hint: 'Page views', rows: stats.pages.map((r) => ({ ...r, label: r.label === '/' ? 'Home' : r.label })) },
+					{
+						title: 'Where visitors come from',
+						hint: 'Sites and apps that sent people here',
+						rows: [...stats.referrers, ...(direct ? [{ label: 'Direct / unknown', count: direct }] : [])]
+					},
+					{ title: 'Countries', hint: 'Page views', rows: stats.countries.map((r) => ({ ...r, label: country(r.label) })) },
+					{ title: 'Devices', hint: 'Page views', rows: stats.devices },
+					{ title: 'Enquiries by subject', hint: 'Contact form messages sent', rows: detail('Enquiry:subject') },
+					{ title: 'Social links', hint: 'Clicks in the footer', rows: detail('Social click:platform') },
+					{ title: 'Merch', hint: 'Clicks on “Buy”', rows: detail('Merch click:item') },
 					{ title: 'All actions', hint: 'Every tracked click and form', rows: stats.events }
 				]
 			: []
@@ -99,28 +103,13 @@
 		</p>
 	</div>
 
-	{#if !data.ready && data.share}
-		<div class="share">
-			<iframe src={data.share} title="Website statistics (Umami)" loading="lazy" referrerpolicy="no-referrer"></iframe>
-		</div>
-		<p class="card-text footnote">
-			Statistics from Umami. If they don’t show here, <a href={data.share} target="_blank" rel="noopener noreferrer">open them in a new tab</a>.
-			Umami’s free plan keeps the last 6 months.
-		</p>
-	{:else if !data.ready}
+	{#if !data.ready}
 		<div class="card setup">
-			<h3 class="card-title">Finish setting up statistics</h3>
-			<ol class="body-text">
-				<li class:done={data.setup.websiteId}>
-					Create a free account at <a href="https://cloud.umami.is" target="_blank" rel="noopener noreferrer">umami.is</a>, add
-					the website, and paste its <b>Website ID</b> in the content manager under Site settings → General → Visitor
-					statistics.
-				</li>
-				<li>
-					In Umami, open the website’s <b>Edit</b> settings, switch on <b>Share URL</b>, and add that link to the hosting
-					settings (Netlify → Environment variables) as <code>UMAMI_SHARE_URL</code>. Then redeploy.
-				</li>
-			</ol>
+			<h3 class="card-title">Statistics aren’t switched on</h3>
+			<p class="body-text">
+				They are kept in the same Upstash Redis database as the team list. Add <code>UPSTASH_REDIS_REST_URL</code> and
+				<code>UPSTASH_REDIS_REST_TOKEN</code> to the hosting settings and redeploy.
+			</p>
 		</div>
 	{:else if stats}
 		<nav class="periods" aria-label="Period">
@@ -129,7 +118,7 @@
 			{/each}
 			{#if data.months.length}
 				<label class="month">
-					<span>Saved months</span>
+					<span>Month</span>
 					<select
 						class="field"
 						value={data.months.includes(data.selected) ? data.selected : ''}
@@ -146,10 +135,10 @@
 		</nav>
 
 		<p class="card-text range">
-			{#if data.months.includes(data.selected)}
-				{monthName(data.selected)} (saved copy)
+			{#if /^\d{4}-\d{2}$/.test(data.selected)}
+				{monthName(data.selected)}
 			{:else}
-				{dayName(stats.start.slice(0, 10))} – today
+				{dayName(stats.start)} – today
 			{/if}
 		</p>
 
@@ -220,9 +209,11 @@
 		</div>
 
 		<p class="card-text footnote">
-			Finished months are saved automatically each time this page is opened, so they stay after Umami’s 6-month limit.
-			Open it at least every few months. Full details are in
-			<a href="https://cloud.umami.is" target="_blank" rel="noopener noreferrer">Umami</a>.
+			Counted by the website itself and kept for good. Only totals are stored: no names, e-mail or IP addresses.
+			Ad blockers don’t affect these numbers; visitors without JavaScript and search-engine robots aren’t counted.
+			{#if data.umami}
+				To compare, <a href={data.umami} target="_blank" rel="noopener noreferrer">open Umami’s numbers</a>.
+			{/if}
 		</p>
 	{/if}
 </section>
@@ -273,35 +264,7 @@
 		margin: 0;
 	}
 
-	.setup ol {
-		display: grid;
-		gap: 8px;
-		margin: 0;
-		padding-left: 20px;
-	}
 
-	.setup li.done {
-		text-decoration: line-through;
-		color: var(--muted);
-	}
-
-	/* Umami's dashboard, framed; tall enough to scroll inside without a cramped view. */
-	.share {
-		overflow: hidden;
-		border: 1px solid var(--line);
-		border-radius: var(--radius);
-		background: #fff;
-	}
-
-	.share iframe {
-		display: block;
-		width: 100%;
-		height: min(1400px, 80vh);
-		min-height: 560px;
-		border: 0;
-	}
-
-	.setup a,
 	.footnote a {
 		color: var(--red-text);
 		text-decoration: underline;

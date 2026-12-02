@@ -19,3 +19,16 @@ export async function redis<T = unknown>(command: (string | number)[]): Promise<
 	}
 	return body.result as T;
 }
+
+/** Runs several commands in one request; each result is null where that command failed. */
+export async function redisPipeline<T = unknown>(commands: (string | number)[][]): Promise<(T | null)[]> {
+	if (!commands.length) return [];
+	const res = await fetch(`${(UPSTASH_REDIS_REST_URL ?? '').replace(/\/$/, '')}/pipeline`, {
+		method: 'POST',
+		headers: { Authorization: `Bearer ${UPSTASH_REDIS_REST_TOKEN}`, 'Content-Type': 'application/json' },
+		body: JSON.stringify(commands)
+	});
+	const body = (await res.json().catch(() => null)) as { result?: T; error?: string }[] | null;
+	if (!res.ok || !Array.isArray(body)) throw new Error(`Upstash pipeline failed: ${res.status}`);
+	return body.map((r) => (r && !r.error ? (r.result as T) : null));
+}

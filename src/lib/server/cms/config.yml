@@ -571,7 +571,7 @@ collections:
             label: Visitor statistics
             widget: object
             collapsed: true
-            hint: Counts visits, listen clicks, video plays and enquiries with Umami (umami.is). See them under Insights at the top of the content manager.
+            hint: Optional extra statistics in Umami (umami.is). The site counts visits, listen clicks, video plays and enquiries itself; see them under Insights at the top of the content manager.
             fields:
               - { name: umamiWebsiteId, label: Umami website ID, widget: string, required: false, hint: 'Umami → Websites → your site → Edit → Website ID (looks like 1a2b3c4d-…). Leave empty to turn statistics off.' }
           - name: advanced

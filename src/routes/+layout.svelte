@@ -5,6 +5,9 @@
 	import BackToTop from '#lib/components/BackToTop.svelte';
 	import { page } from '$app/state';
 	import { site } from '#lib/content.ts';
+	import { pageview, trackClicks } from '#lib/analytics.ts';
+	import { afterNavigate } from '$app/navigation';
+	import { onMount } from 'svelte';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
@@ -15,6 +18,16 @@
 	// Visitor statistics (Umami), once a website ID is set in Site settings. Not counted: local
 	// development and the admin screens, so editors don't inflate the numbers.
 	const umamiId = site.umamiWebsiteId;
+
+	// The site's own statistics (admin → Insights): a page view per page, and marked clicks.
+	let first = true;
+	afterNavigate(({ to }) => {
+		if (!to || to.url.pathname.startsWith('/admin')) return;
+		const external = first ? document.referrer : '';
+		pageview(to.url.pathname, external, first ? (to.url.searchParams.get('utm_source') ?? '') : '');
+		first = false;
+	});
+	onMount(trackClicks);
 </script>
 
 <svelte:head>

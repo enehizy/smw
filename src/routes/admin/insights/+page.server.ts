@@ -1,16 +1,14 @@
 import { redirect } from '@sveltejs/kit';
+import { UMAMI_SHARE_URL } from '$app/env/private';
 import { getMember } from '#lib/server/admin-session.ts';
-import { redisConfigured } from '#lib/server/redis.ts';
-import { archiveMonths, archivedMonth, archivedMonths, summary, umamiConfigured } from '#lib/server/umami.ts';
-import { site } from '#lib/content.ts';
-import { UMAMI_API_KEY, UMAMI_SHARE_URL } from '$app/env/private';
+import { months, statsConfigured, summary, today } from '#lib/server/stats.ts';
 import type { PageServerLoad } from './$types';
 
 export const prerender = false;
 
 const RANGES = [7, 30, 90] as const;
 
-/** Only an https Umami share link, never anything else, is framed on the page. */
+/** Umami's shared dashboard, linked for comparison while Umami still runs alongside. */
 function shareUrl(value: string | undefined) {
 	try {
 		const u = new URL(value ?? '');
@@ -20,29 +18,29 @@ function shareUrl(value: string | undefined) {
 	}
 }
 
+function shift(date: string, days: number) {
+	const d = new Date(`${date}T12:00:00Z`);
+	d.setUTCDate(d.getUTCDate() + days);
+	return d.toISOString().slice(0, 10);
+}
+
 export const load: PageServerLoad = async ({ cookies, url }) => {
 	if (!(await getMember(cookies))) redirect(303, '/admin/login');
+	if (!statsConfigured()) return { ready: false as const };
 
-	const setup = { websiteId: !!site.umamiWebsiteId, apiKey: !!UMAMI_API_KEY, archive: redisConfigured() };
-	if (!umamiConfigured()) {
-		// Free plan: no API, so show Umami's own read-only dashboard from its share link.
-		const share = shareUrl(UMAMI_SHARE_URL);
-		return { setup, ready: false as const, share: site.umamiWebsiteId ? share : null };
-	}
-
-	// Save any finished months Umami still has, before its 6-month limit removes them.
-	await archiveMonths();
-	const months = await archivedMonths();
+	const end = today();
+	const umami = shareUrl(UMAMI_SHARE_URL);
+	const saved = await months();
 
 	const month = url.searchParams.get('month');
-	if (month) {
-		const saved = await archivedMonth(month);
-		if (saved) return { setup, ready: true as const, months, selected: month, stats: saved };
+	if (month && /^\d{4}-\d{2}$/.test(month)) {
+		const [y, m] = month.split('-').map(Number);
+		const last = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
+		const stats = await summary(`${month}-01`, last < end ? last : end);
+		return { ready: true as const, months: saved, selected: month, stats, umami };
 	}
 
 	const days = RANGES.find((d) => String(d) === url.searchParams.get('days')) ?? 30;
-	const end = new Date();
-	const start = new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth(), end.getUTCDate() - (days - 1)));
-	const stats = await summary(`last-${days}-days`, start, end);
-	return { setup, ready: true as const, months, selected: String(days), stats };
+	const stats = await summary(shift(end, -(days - 1)), end);
+	return { ready: true as const, months: saved, selected: String(days), stats, umami };
 };
