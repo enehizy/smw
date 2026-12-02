@@ -106,9 +106,27 @@
 
 	const chartPoints = $derived(period.map((d) => ({ date: d.date, value: valueOf(d, metric) })));
 	/** Each section's own chart, above its lists. */
-	const SECTION_METRIC: Record<string, string> = { music: 'e:Listen', audience: 'visitors', contact: 'e:Enquiry' };
-	const sectionKey = $derived(SECTION_METRIC[view] ?? 'visitors');
-	const sectionPoints = $derived(period.map((d) => ({ date: d.date, value: valueOf(d, sectionKey) })));
+	const SECTION_METRIC: Record<string, string> = { music: 'e:Listen', audience: 'visitors' };
+
+	// Contact & shop: tabs pick what the chart and the list below it show.
+	const CONTACT_TABS = [
+		{ id: 'enquiries', label: 'Enquiries', unit: 'enquiries', keys: ['e:Enquiry'], list: 'By subject', hint: 'Contact form messages sent', empty: 'Shows when someone sends the contact form.' },
+		{ id: 'actions', label: 'Calls & shop', unit: 'actions', keys: ['e:Call click', 'e:Launch sign-up'], list: 'By action', hint: 'Phone number taps and shop sign-ups', empty: 'Shows when someone taps the phone number or signs up for the shop launch.' },
+		{ id: 'socials', label: 'Social links', unit: 'social clicks', keys: ['e:Social click'], list: 'By platform', hint: 'Clicks on the social links in the footer', empty: 'Shows when someone opens a social link in the footer.' },
+		{ id: 'merch', label: 'Merch', unit: 'merch clicks', keys: ['e:Merch click'], list: 'By item', hint: 'Clicks on “Buy”', empty: 'Shows when someone clicks “Buy” on an item.' }
+	] as const;
+	type ContactTab = (typeof CONTACT_TABS)[number]['id'];
+	let contactTab = $state<ContactTab>('enquiries');
+	const tab = $derived(CONTACT_TABS.find((t) => t.id === contactTab)!);
+	const sumOf = (d: Day, keys: readonly string[]) => keys.reduce((n, k) => n + valueOf(d, k), 0);
+
+	/** What a section's chart shows: one total, or for Contact & shop the chosen tab. */
+	const section = $derived.by(() => {
+		if (view === 'contact') return { label: tab.label, unit: tab.unit, keys: tab.keys as readonly string[] };
+		const key = SECTION_METRIC[view] ?? 'visitors';
+		return { label: METRICS[key].label, unit: METRICS[key].unit, keys: [key] as readonly string[] };
+	});
+	const sectionPoints = $derived(period.map((d) => ({ date: d.date, value: sumOf(d, section.keys) })));
 
 	// Visitors with no other site recorded came straight in (typed, bookmarked, or an app that hides it).
 	const direct = $derived(stats ? Math.max(0, stats.visitors - stats.referrers.reduce((n, r) => n + r.count, 0)) : 0);
@@ -126,7 +144,6 @@
 			enquiries: detail('Enquiry:subject'),
 			actions: [
 				{ label: 'Phone number tapped', count: eventCount('Call click'), key: 'e:Call click' },
-				{ label: 'Merch “Buy” clicked', count: eventCount('Merch click'), key: 'e:Merch click' },
 				{ label: 'Shop launch sign-up', count: eventCount('Launch sign-up'), key: 'e:Launch sign-up' }
 			]
 				.filter((r) => r.count)
@@ -280,20 +297,30 @@
 			</div>
 		{:else}
 			{@const total = sectionPoints.reduce((n, p) => n + p.value, 0)}
-			{@const before = previous.reduce((n, d) => n + valueOf(d, sectionKey), 0)}
+			{@const before = previous.reduce((n, d) => n + sumOf(d, section.keys), 0)}
 			{@const c = change(day ? (sectionPoints.find((p) => p.date === day)?.value ?? 0) : total, before)}
-			<section class="panel" aria-label="{METRICS[sectionKey].label} per day">
+			{#if view === 'contact'}
+				<div class="tabs" role="group" aria-label="Show">
+					{#each CONTACT_TABS as t (t.id)}
+						<button type="button" class="tab" aria-pressed={contactTab === t.id} onclick={() => (contactTab = t.id)}>
+							{t.label}
+							<span class="tab-count">{fmt(current.reduce((n, d) => n + sumOf(d, t.keys), 0))}</span>
+						</button>
+					{/each}
+				</div>
+			{/if}
+			<section class="panel" aria-label="{section.label} per day">
 				<header class="panel-head">
 					<div>
-						<h2>{METRICS[sectionKey].label} per day</h2>
-						<p class="muted">Click a day to see just that day</p>
+						<h2>{section.label} per day</h2>
+						<p class="muted">{view === 'contact' ? `${tab.hint} · click a day to see just that day` : 'Click a day to see just that day'}</p>
 					</div>
 					<div class="panel-total">
 						<span>{fmt(day ? (sectionPoints.find((p) => p.date === day)?.value ?? 0) : total)}</span>
 						{#if c}<small class:down={!c.up}>{c.text}</small>{/if}
 					</div>
 				</header>
-				<DailyChart points={sectionPoints} unit={METRICS[sectionKey].unit} bind:day />
+				<DailyChart points={sectionPoints} unit={section.unit} bind:day />
 			</section>
 		{/if}
 
@@ -311,12 +338,10 @@
 				<RankList title="Devices" hint="Page views" rows={lists.devices} empty="Mobile, tablet or desktop." {...common} />
 			</div>
 		{:else if view === 'contact'}
-			<div class="grid-2">
-				<RankList title="Enquiries by subject" hint="Contact form messages sent" rows={lists.enquiries} empty="Shows when someone sends the contact form." limit={10} {...common} />
-				<RankList title="Other actions" hint="Calls and shop" rows={lists.actions} empty="Phone number taps, merch clicks and shop sign-ups." {...common} />
-				<RankList title="Social links" hint="Clicks in the footer" rows={lists.socials} empty="Shows when someone opens a social link in the footer." {...common} />
-				<RankList title="Merch" hint="Clicks on “Buy”" rows={lists.merch} empty="Shows when someone clicks “Buy” on an item." limit={10} {...common} />
-			</div>
+			{@const rows = { enquiries: lists.enquiries, actions: lists.actions, socials: lists.socials, merch: lists.merch }[contactTab]}
+			{#key contactTab}
+				<RankList title={tab.list} hint="{tab.label} · {rangeLabel.toLowerCase()}" {rows} empty={tab.empty} limit={10} {...common} />
+			{/key}
 		{/if}
 
 		<p class="foot muted">
@@ -345,6 +370,55 @@
 	.kpi:focus-visible,
 	.segmented button:focus-visible,
 	.clear:focus-visible {
+		outline: 2px solid var(--red);
+		outline-offset: 2px;
+	}
+
+	/* Contact & shop: what the chart and list show. */
+	.tabs {
+		display: flex;
+		gap: 8px;
+		overflow-x: auto;
+		padding: 2px;
+		scrollbar-width: thin;
+	}
+
+	.tab {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		flex: none;
+		height: 40px;
+		padding: 0 16px;
+		border: 1px solid var(--line);
+		border-radius: 999px;
+		background: var(--panel);
+		color: var(--ink);
+		font: 600 14px/20px var(--font-heading);
+		cursor: pointer;
+	}
+
+	.tab:hover {
+		border-color: var(--line-strong);
+	}
+
+	.tab[aria-pressed='true'] {
+		border-color: var(--red);
+		background: var(--red);
+		color: var(--on-accent);
+	}
+
+	.tab-count {
+		color: var(--muted);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.tab[aria-pressed='true'] .tab-count {
+		color: var(--on-accent);
+		opacity: 0.85;
+	}
+
+	.tab:focus-visible {
 		outline: 2px solid var(--red);
 		outline-offset: 2px;
 	}
@@ -408,6 +482,7 @@
 	}
 
 	.panel-total small {
+		white-space: nowrap;
 		color: var(--ink);
 		font-size: 13px;
 		font-weight: 600;
@@ -606,6 +681,16 @@
 	}
 
 	@media (max-width: 640px) {
+		.tabs {
+			flex-wrap: wrap;
+			overflow: visible;
+		}
+
+		.tab {
+			height: 36px;
+			padding: 0 14px;
+		}
+
 		.segmented {
 			flex: 1;
 		}
