@@ -99,7 +99,15 @@
 		</p>
 	</div>
 
-	{#if !data.ready}
+	{#if !data.ready && data.share}
+		<div class="share">
+			<iframe src={data.share} title="Website statistics (Umami)" loading="lazy" referrerpolicy="no-referrer"></iframe>
+		</div>
+		<p class="card-text footnote">
+			Statistics from Umami. If they don’t show here, <a href={data.share} target="_blank" rel="noopener noreferrer">open them in a new tab</a>.
+			Umami’s free plan keeps the last 6 months.
+		</p>
+	{:else if !data.ready}
 		<div class="card setup">
 			<h3 class="card-title">Finish setting up statistics</h3>
 			<ol class="body-text">
@@ -108,13 +116,11 @@
 					the website, and paste its <b>Website ID</b> in the content manager under Site settings → General → Visitor
 					statistics.
 				</li>
-				<li class:done={data.setup.apiKey}>
-					In Umami, go to Settings → API keys, create a key, and add it to the hosting settings as <code>UMAMI_API_KEY</code>.
+				<li>
+					In Umami, open the website’s <b>Edit</b> settings, switch on <b>Share URL</b>, and add that link to the hosting
+					settings (Netlify → Environment variables) as <code>UMAMI_SHARE_URL</code>. Then redeploy.
 				</li>
 			</ol>
-			{#if !data.setup.archive}
-				<p class="card-text">Monthly history also needs the Upstash Redis settings (already used for team sign-in).</p>
-			{/if}
 		</div>
 	{:else if stats}
 		<nav class="periods" aria-label="Period">
@@ -277,6 +283,22 @@
 	.setup li.done {
 		text-decoration: line-through;
 		color: var(--muted);
+	}
+
+	/* Umami's dashboard, framed; tall enough to scroll inside without a cramped view. */
+	.share {
+		overflow: hidden;
+		border: 1px solid var(--line);
+		border-radius: var(--radius);
+		background: #fff;
+	}
+
+	.share iframe {
+		display: block;
+		width: 100%;
+		height: min(1400px, 80vh);
+		min-height: 560px;
+		border: 0;
 	}
 
 	.setup a,

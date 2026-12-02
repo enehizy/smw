@@ -44,6 +44,10 @@ export const variables = defineEnvVars({
 		schema: optional,
 		description: 'Umami API key (Umami → Settings → API keys). Lets the admin Insights page read visitor stats.'
 	},
+	UMAMI_SHARE_URL: {
+		schema: optional,
+		description: 'Umami share link (website → Edit → Share URL). Shown on the admin Insights page on the free plan.'
+	},
 	UMAMI_API_URL: {
 		schema: optional,
 		description: 'Umami API address. Leave empty for Umami Cloud (https://api.umami.is/v1).'
