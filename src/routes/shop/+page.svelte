@@ -4,6 +4,7 @@
 	import PageHeading from '#lib/components/PageHeading.svelte';
 	import SuccessState from '#lib/components/SuccessState.svelte';
 	import { frameStyle, lines, merch, shopPage as shop, site } from '#lib/content.ts';
+	import { track } from '#lib/analytics.ts';
 
 	let email = $state('');
 	let website = $state(''); // honeypot: hidden from people, filled in by bots
@@ -29,6 +30,7 @@
 				body: JSON.stringify({ email: email.trim(), website })
 			});
 			if (res.ok) {
+				track('Launch sign-up');
 				email = '';
 				successOpen = true;
 			} else {

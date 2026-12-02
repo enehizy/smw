@@ -4,6 +4,7 @@
 	import Footer from '#lib/components/Footer.svelte';
 	import BackToTop from '#lib/components/BackToTop.svelte';
 	import { page } from '$app/state';
+	import { site } from '#lib/content.ts';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
@@ -11,7 +12,16 @@
 	const bare = $derived(page.url.pathname.startsWith('/admin/preview/'));
 	// Admin screens (sign in, setup, invites, team) need no site navigation.
 	const admin = $derived(page.url.pathname.startsWith('/admin'));
+	// Visitor statistics (Umami), once a website ID is set in Site settings. Not counted: local
+	// development and the admin screens, so editors don't inflate the numbers.
+	const umamiId = site.umamiWebsiteId;
 </script>
+
+<svelte:head>
+	{#if umamiId && !import.meta.env.DEV && !admin}
+		<script defer src="https://cloud.umami.is/script.js" data-website-id={umamiId}></script>
+	{/if}
+</svelte:head>
 
 {#if bare}
 	{@render children()}

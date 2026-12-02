@@ -78,6 +78,9 @@
 				<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>Invite someone
 			</button>
 		{/if}
+		<a class="tlink" href="/admin/insights">
+			<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10m6 10V4m6 16v-7m4 7H2" /></svg>Website insights
+		</a>
 		<button class="tlink" type="button" onclick={addDevice} disabled={deviceBusy}>
 			<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Zm4 15h2" /></svg>
 			{deviceBusy ? 'Waiting for your passkey…' : 'Add a passkey on this device'}

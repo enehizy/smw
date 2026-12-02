@@ -40,5 +40,8 @@
 	"advanced": {
 		"allPlatformsLabel": "All platforms",
 		"noVideosText": "New videos are on the way."
+	},
+	"analytics": {
+		"umamiWebsiteId": ""
 	}
 }

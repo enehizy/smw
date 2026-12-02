@@ -4,6 +4,7 @@
 	import SuccessState from './SuccessState.svelte';
 	import Modal from './Modal.svelte';
 	import { contactForm } from '../content.ts';
+	import { track } from '../analytics.ts';
 
 	let {
 		subject: initialSubject = '',
@@ -71,6 +72,9 @@
 		} finally {
 			sending = false;
 		}
+
+		// Statistics get the subject only, never the visitor's name, e-mail or message.
+		track('Enquiry', { subject: isOther ? contactForm.otherLabel : subject });
 
 		if (inModal) {
 			sent = true;

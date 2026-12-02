@@ -52,12 +52,12 @@ const splashStyle = `
 	@media (prefers-reduced-motion: reduce) { #smw-splash .spin { animation-duration: 2.4s; } }
 `;
 
-// A way back to the team page (invites, passkeys, sign out). The CMS has no setting for extra
-// links, so a script moves it into the right-hand buttons of the CMS's top bar, next to the
+// Links to the Insights page (visitor statistics) and the team page (invites, passkeys, sign out).
+// The CMS has no setting for extra links, so a script moves them into the right-hand buttons of the CMS's top bar, next to the
 // account menu, and puts it back if the CMS redraws the bar. Until the bar exists (or if a CMS
-// update changes its layout) the link floats in the bottom-right corner instead.
+// update changes its layout) they float in the bottom corners instead.
 const teamLinkStyle = `
-	#smw-team {
+	.smw-link {
 		position: fixed; right: 16px; bottom: 16px; z-index: 1000;
 		display: inline-flex; align-items: center; gap: 6px; flex: none;
 		height: 32px; padding: 0 14px 0 12px; border: 1px solid #b71c2c; border-radius: 999px;
@@ -65,26 +65,31 @@ const teamLinkStyle = `
 		font: 600 13px/1 'Montserrat', system-ui, sans-serif; letter-spacing: 0.02em;
 		transition: background-color 0.15s ease;
 	}
-	#smw-team.in-bar { position: static; margin-inline-end: 8px; }
-	#smw-team:hover { background: #8f1522; border-color: #8f1522; }
-	#smw-team:focus-visible { outline: 2px solid #b71c2c; outline-offset: 2px; }
-	#smw-team svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2;
+	#smw-insights { right: auto; left: 16px; }
+	.smw-link.in-bar { position: static; margin-inline-end: 8px; }
+	.smw-link:hover { background: #8f1522; border-color: #8f1522; }
+	.smw-link:focus-visible { outline: 2px solid #b71c2c; outline-offset: 2px; }
+	.smw-link svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2;
 		stroke-linecap: round; stroke-linejoin: round; }
 	/* Phones: just a small red icon, like the bar's other icon buttons; the label stays for screen readers. */
 	@media (width < 768px) {
-		#smw-team { width: 40px; height: 40px; padding: 0; justify-content: center; }
-		#smw-team span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-		#smw-team.in-bar { width: 28px; height: 28px; margin-inline-end: 2px; border-color: transparent;
+		.smw-link { width: 40px; height: 40px; padding: 0; justify-content: center; }
+		.smw-link span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+		.smw-link.in-bar { width: 28px; height: 28px; margin-inline-end: 2px; border-color: transparent;
 			background: transparent; color: #b71c2c; }
-		#smw-team.in-bar:hover { background: rgb(183 28 44 / 0.1); border-color: transparent; }
-		#smw-team.in-bar svg { width: 18px; height: 18px; }
-		:root[data-theme='dark'] #smw-team.in-bar { color: #ff7a86; }
+		.smw-link.in-bar:hover { background: rgb(183 28 44 / 0.1); border-color: transparent; }
+		.smw-link.in-bar svg { width: 18px; height: 18px; }
+		:root[data-theme='dark'] .smw-link.in-bar { color: #ff7a86; }
 	}
-	@media print { #smw-team { display: none; } }
+	@media print { .smw-link { display: none; } }
 `;
 
 const teamLink = `
-	<a id="smw-team" href="/admin/team" title="Invite editors, add passkeys or sign out">
+	<a id="smw-insights" class="smw-link" href="/admin/insights" title="Visitors, listen clicks, video plays and enquiries">
+		<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10m6 10V4m6 16v-7m4 7H2" /></svg>
+		<span>Insights</span>
+	</a>
+	<a id="smw-team" class="smw-link" href="/admin/team" title="Invite editors, add passkeys or sign out">
 		<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 9a7 7 0 0 1 14 0m1-9a3 3 0 1 0 0-6m2 15a6 6 0 0 0-3.5-5.4" /></svg>
 		<span>Manage team</span>
 	</a>
@@ -92,12 +97,12 @@ const teamLink = `
 
 const teamLinkScript = `
 	(() => {
-		const link = document.getElementById('smw-team');
+		const links = [...document.querySelectorAll('.smw-link')];
 		const place = () => {
 			const bar = document.querySelector('.toolbar-wrapper > .sui.toolbar > .buttons:last-child');
-			if (bar && bar.firstElementChild !== link) bar.prepend(link);
-			link.classList.toggle('in-bar', !!bar);
-			if (!bar && link.parentElement !== document.body) document.body.append(link);
+			if (bar && [...bar.children].slice(0, links.length).some((el, i) => el !== links[i])) bar.prepend(...links);
+			for (const link of links) link.classList.toggle('in-bar', !!bar);
+			if (!bar && links[0].parentElement !== document.body) document.body.append(...links);
 		};
 		new MutationObserver(place).observe(document.body, { childList: true, subtree: true });
 		place();

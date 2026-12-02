@@ -23,7 +23,14 @@
 	<div class="grid">
 		{#each videos as video (video.slug)}
 			<article class="video">
-				<button class="thumb" type="button" aria-label="Play {video.title}" onclick={() => play(video)}>
+				<button
+					class="thumb"
+					type="button"
+					aria-label="Play {video.title}"
+					data-umami-event="Video play"
+					data-umami-event-video={video.title}
+					onclick={() => play(video)}
+				>
 					<img src="https://i.ytimg.com/vi/{video.youtubeId}/hqdefault.jpg" alt="" loading="lazy" width="480" height="360" />
 					<span class="play"><Icon name="play" /></span>
 				</button>

@@ -24,7 +24,15 @@
 			{@render card()}
 		</button>
 	{:else if mode === 'link'}
-		<a class="hit" href={release.link} target="_blank" rel="noopener noreferrer" aria-label="Listen to {release.title} (opens in a new tab)">
+		<a
+			class="hit"
+			href={release.link}
+			target="_blank"
+			rel="noopener noreferrer"
+			data-umami-event="Listen"
+			data-umami-event-release={release.title}
+			data-umami-event-platform={site.allPlatformsLabel || 'All platforms'}
+			aria-label="Listen to {release.title} (opens in a new tab)">
 			{@render card()}
 		</a>
 	{:else}
@@ -41,14 +49,30 @@
 			<ul>
 				{#each available as p (p.key)}
 					<li>
-						<a class="platform" href={release.links[p.key]} target="_blank" rel="noopener noreferrer">
+						<a
+							class="platform"
+							href={release.links[p.key]}
+							target="_blank"
+							rel="noopener noreferrer"
+							data-umami-event="Listen"
+							data-umami-event-release={release.title}
+							data-umami-event-platform={p.label}
+						>
 							{p.label}<span aria-hidden="true">↗</span>
 						</a>
 					</li>
 				{/each}
 				{#if release.link}
 					<li>
-						<a class="platform" href={release.link} target="_blank" rel="noopener noreferrer">
+						<a
+							class="platform"
+							href={release.link}
+							target="_blank"
+							rel="noopener noreferrer"
+							data-umami-event="Listen"
+							data-umami-event-release={release.title}
+							data-umami-event-platform={site.allPlatformsLabel || 'All platforms'}
+						>
 							{site.allPlatformsLabel}<span aria-hidden="true">↗</span>
 						</a>
 					</li>
