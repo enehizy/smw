@@ -50,17 +50,19 @@
 	let opened = $state<string | null>(null);
 	const month = $derived(data.ready ? data.month : null);
 	const loading = $derived(!!navigating.to);
+	/** An address on this page, keeping ?demo while trying it locally. */
+	const here = (query: string) => (data.ready && data.demo ? `${query}&demo` : query);
 
 	function pick(days: number) {
 		day = null;
 		opened = null;
 		hover = null;
 		if (month) {
-			goto(`?days=${days}`); // back from a month: load the last 90 days
+			goto(here(`?days=${days}`)); // back from a month: load the last 90 days
 			return;
 		}
 		range = days;
-		replaceState(`?days=${days}`, {}); // keep the choice in the address, without reloading
+		replaceState(here(`?days=${days}`), {}); // keep the choice in the address, without reloading
 	}
 
 	// The days shown, and the same length of time just before them for comparison.
@@ -81,11 +83,28 @@
 	const hasData = $derived(all.some((d) => d.visitors || Object.keys(d.fields).length));
 	const prevVisitors = $derived(previous.reduce((n, d) => n + d.visitors, 0));
 
-	// Daily chart: always the whole period, with the chosen day highlighted.
-	const chart = $derived(period.map((d) => ({ date: d.date, visitors: d.visitors, pageviews: d.fields.pv ?? 0 })));
-	const peak = $derived(Math.max(1, ...chart.map((d) => d.visitors)));
-	const shown = $derived(hover !== null ? chart[hover] : day ? chart.find((d) => d.date === day) : null);
-	const labelEvery = $derived(Math.max(1, Math.ceil(chart.length / 8)));
+	// Daily chart: always the whole period, with the chosen day highlighted. It shows whichever
+	// tile is selected above it (visitors by default).
+	const METRICS: Record<string, { label: string; unit: string }> = {
+		visitors: { label: 'Visitors', unit: 'visitors' },
+		pv: { label: 'Page views', unit: 'page views' },
+		'e:Listen': { label: 'Listen clicks', unit: 'listen clicks' },
+		'e:Video play': { label: 'Video plays', unit: 'video plays' },
+		'e:Enquiry': { label: 'Enquiries', unit: 'enquiries' }
+	};
+	let metric = $state('visitors');
+	const valueOf = (d: Day, key: string) => (key === 'visitors' ? d.visitors : (d.fields[key] ?? 0));
+	const chart = $derived(period.map((d) => ({ date: d.date, value: valueOf(d, metric) })));
+	const peak = $derived(Math.max(1, ...chart.map((d) => d.value)));
+	/** A round top for the scale (e.g. 37 → 40) so the gridline labels read cleanly. */
+	const scale = $derived.by(() => {
+		const step = 10 ** Math.floor(Math.log10(peak));
+		return Math.max(1, Math.ceil(peak / step) * step);
+	});
+	const average = $derived(chart.length ? chart.reduce((n, d) => n + d.value, 0) / chart.length : 0);
+	const shownIndex = $derived(hover ?? (day ? chart.findIndex((d) => d.date === day) : -1));
+	const shown = $derived(shownIndex >= 0 ? chart[shownIndex] : null);
+	const labelEvery = $derived(Math.max(1, Math.ceil(chart.length / 6)));
 
 	const eventCount = (name: string) => stats?.events.find((e) => e.label === name)?.count ?? 0;
 	const detail = (key: string): Row[] => stats?.details[key] ?? [];
@@ -95,14 +114,53 @@
 	const tiles = $derived(
 		stats
 			? [
-					{ label: 'Visitors', value: stats.visitors, before: prevVisitors },
-					{ label: 'Page views', value: stats.pageviews, before: countOf(previous, 'pv') },
-					{ label: 'Listen clicks', value: eventCount('Listen'), before: countOf(previous, 'e:Listen') },
-					{ label: 'Video plays', value: eventCount('Video play'), before: countOf(previous, 'e:Video play') },
-					{ label: 'Enquiries', value: eventCount('Enquiry'), before: countOf(previous, 'e:Enquiry') }
-				]
+					{ key: 'visitors', value: stats.visitors, before: prevVisitors },
+					{ key: 'pv', value: stats.pageviews, before: countOf(previous, 'pv') },
+					{ key: 'e:Listen', value: eventCount('Listen'), before: countOf(previous, 'e:Listen') },
+					{ key: 'e:Video play', value: eventCount('Video play'), before: countOf(previous, 'e:Video play') },
+					{ key: 'e:Enquiry', value: eventCount('Enquiry'), before: countOf(previous, 'e:Enquiry') }
+				].map((t) => ({ ...t, label: METRICS[t.key].label, spark: period.map((d) => valueOf(d, t.key)) }))
 			: []
 	);
+
+	// "At a glance": the period in a few plain sentences, so the main points don't need digging.
+	const highlights = $derived.by(() => {
+		if (!stats) return [];
+		const out: { icon: string; text: string; strong: string }[] = [];
+		const v = change(stats.visitors, prevVisitors);
+		out.push({
+			icon: 'people',
+			strong: `${fmt(stats.visitors)} visitors`,
+			text: v && v.text !== 'new' ? `${v.up ? 'up' : 'down'} ${v.text.replace(/[▲▼] /, '')} ${compareLabel}` : day ? 'on this day' : 'in this period'
+		});
+		const song = detail('Listen:release')[0];
+		if (song) {
+			const top = pairsOf(current, song.key!)[0];
+			out.push({
+				icon: 'music',
+				strong: song.label,
+				text: `is the most listened release (${fmt(song.count)} clicks${top ? `, most on ${top.label}` : ''})`
+			});
+		}
+		const known = stats.referrers[0];
+		if (known) out.push({ icon: 'link', strong: known.label, text: `sends the most visitors (${percent(known.count, stats.visitors)} of visits)` });
+		if (!day && chart.length > 1) {
+			const best = chart.reduce((a, b) => (b.value > a.value ? b : a), chart[0]);
+			if (best.value) out.push({ icon: 'calendar', strong: dayName(best.date), text: `was the busiest day (${fmt(best.value)} ${METRICS[metric].unit})` });
+		}
+		const enq = eventCount('Enquiry');
+		const subject = detail('Enquiry:subject')[0];
+		if (enq) out.push({ icon: 'mail', strong: `${fmt(enq)} ${enq === 1 ? 'enquiry' : 'enquiries'}`, text: subject ? `mostly about ${subject.label}` : 'sent' });
+		return out.slice(0, 5);
+	});
+
+	const ICONS: Record<string, string> = {
+		people: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 9a7 7 0 0 1 14 0m1-9a3 3 0 1 0 0-6m2 15a6 6 0 0 0-3.5-5.4',
+		music: 'M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm12-2a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',
+		link: 'M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7',
+		calendar: 'M8 2v4m8-4v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z',
+		mail: 'M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm18 2-10 7L2 6'
+	};
 
 	type Card = { id: string; title: string; hint: string; rows: Row[]; empty: string };
 
@@ -181,16 +239,15 @@
 							{
 								id: 'actions',
 								title: 'Other actions',
-								hint: 'Calls, socials, shop',
+								hint: 'Calls and shop',
 								rows: [
 									{ label: 'Phone number tapped', count: eventCount('Call click'), key: 'e:Call click' },
-									{ label: 'Social link clicked', count: eventCount('Social click'), key: 'e:Social click' },
 									{ label: 'Merch “Buy” clicked', count: eventCount('Merch click'), key: 'e:Merch click' },
 									{ label: 'Shop launch sign-up', count: eventCount('Launch sign-up'), key: 'e:Launch sign-up' }
 								]
 									.filter((r) => r.count)
 									.sort((a, b) => b.count - a.count),
-								empty: 'Phone taps, social links, merch and shop sign-ups.'
+								empty: 'Phone number taps, merch clicks and shop sign-ups.'
 							},
 							{
 								id: 'socials',
@@ -281,6 +338,11 @@
 			</p>
 		</div>
 	{:else if stats}
+		{#if data.demo}
+			<p class="status demo" role="note">Demo: made-up numbers for trying this page on your computer. The live site shows real visits.</p>
+		{/if}
+
+		<div class="toolbar">
 		<nav class="periods" aria-label="Period">
 			{#each RANGES as d (d)}
 				<button type="button" class="chip" aria-pressed={!month && !day && range === d} onclick={() => pick(d)}>
@@ -297,7 +359,7 @@
 							const v = e.currentTarget.value;
 							day = null;
 							hover = null;
-							goto(v ? `?month=${v}` : `?days=${range}`);
+							goto(here(v ? `?month=${v}` : `?days=${range}`));
 						}}
 					>
 						<option value="">Choose a month…</option>
@@ -321,6 +383,8 @@
 			{:else if period.length}
 				<span class="card-text">{dayName(period[0].date)} – today</span>
 			{/if}
+			{#if !loading}<span class="card-text compare">▲ ▼ show the change {compareLabel}</span>{/if}
+		</div>
 		</div>
 
 		{#if !hasData && !loading}
@@ -338,49 +402,82 @@
 		{/if}
 
 		<div class="results" class:loading hidden={!hasData && !loading}>
-			<ul class="tiles">
-				{#each tiles as t (t.label)}
-					<li class="tile">
-						<span class="tile-label">{t.label}</span>
-						<span class="tile-value">{fmt(t.value)}</span>
-						{#if change(t.value, t.before)}
-							{@const c = change(t.value, t.before)!}
-							<span class="tile-note"><span class="delta" class:down={!c.up}>{c.text}</span> {compareLabel}</span>
-						{:else}
-							<span class="tile-note">{compareLabel}: none either</span>
-						{/if}
+			<ul class="tiles" aria-label="Totals. Choose one to chart it by day.">
+				{#each tiles as t (t.key)}
+					{@const c = change(t.value, t.before)}
+					{@const top = Math.max(1, ...t.spark)}
+					<li>
+						<button type="button" class="tile" aria-pressed={metric === t.key} onclick={() => (metric = t.key)}>
+							<span class="tile-label">{t.label}</span>
+							<span class="tile-value">{fmt(t.value)}</span>
+							<span class="tile-note">
+								{#if c}<span class="delta" class:down={!c.up}>{c.text}</span> <span class="vs">{compareLabel}</span>{:else}<span class="vs">none {compareLabel.replace('vs ', 'in ')} either</span>{/if}
+							</span>
+							<svg class="tile-spark" viewBox="0 0 {Math.max(1, t.spark.length - 1)} 20" preserveAspectRatio="none" aria-hidden="true">
+								<polyline points={t.spark.map((v, i) => `${i},${20 - (v / top) * 18 - 1}`).join(' ')} />
+							</svg>
+						</button>
 					</li>
 				{/each}
 			</ul>
 
+			{#if highlights.length}
+				<div class="card glance">
+					<h3 class="card-title">At a glance</h3>
+					<ul>
+						{#each highlights as h (h.icon)}
+							<li>
+								<span class="glance-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d={ICONS[h.icon]} /></svg></span>
+								<span><b>{h.strong}</b> {h.text}</span>
+							</li>
+						{/each}
+					</ul>
+				</div>
+			{/if}
+
 			<div class="card">
 				<div class="card-head">
-					<h3 class="card-title">Visitors per day</h3>
-					<p class="card-text readout" aria-live="polite">
-						{#if shown}
-							<b>{dayName(shown.date)}</b> · {fmt(shown.visitors)} visitors · {fmt(shown.pageviews)} page views
-						{:else}
-							Click a day to see just that day
-						{/if}
+					<h3 class="card-title">{METRICS[metric].label} per day</h3>
+					<p class="card-text readout">
+						{#if day}Click the day again to go back{:else}Click a day to see just that day{/if}
 					</p>
 				</div>
-				<div class="chart" role="group" aria-label="Visitors per day" onmouseleave={() => (hover = null)}>
-					{#each chart as d, i (d.date)}
-						<button
-							type="button"
-							class="col"
-							class:active={hover === i}
-							class:picked={day === d.date}
-							aria-pressed={day === d.date}
-							aria-label="{dayName(d.date)}: {d.visitors} visitors, {d.pageviews} page views"
-							onmouseenter={() => (hover = i)}
-							onfocus={() => (hover = i)}
-							onblur={() => (hover = null)}
-							onclick={() => (day = day === d.date ? null : d.date)}
-						>
-							<span class="bar" style="height: {(d.visitors / peak) * 100}%"></span>
-						</button>
-					{/each}
+				<div class="plot">
+					<div class="grid" aria-hidden="true">
+						<span style="bottom: 100%"><i>{fmt(scale)}</i></span>
+						<span style="bottom: 50%"><i>{fmt(scale / 2)}</i></span>
+						<span style="bottom: 0"><i>0</i></span>
+						{#if average}
+							<span class="avg" style="bottom: {(average / scale) * 100}%"><i>avg {fmt(Math.round(average))}</i></span>
+						{/if}
+					</div>
+					<div class="chart" role="group" aria-label="{METRICS[metric].label} per day" onmouseleave={() => (hover = null)}>
+						{#each chart as d, i (d.date)}
+							<button
+								type="button"
+								class="col"
+								class:active={hover === i}
+								class:picked={day === d.date}
+								aria-pressed={day === d.date}
+								aria-label="{dayName(d.date)}: {d.value} {METRICS[metric].unit}"
+								onmouseenter={() => (hover = i)}
+								onfocus={() => (hover = i)}
+								onblur={() => (hover = null)}
+								onclick={() => {
+									day = day === d.date ? null : d.date;
+									opened = null;
+								}}
+							>
+								<span class="bar" style="height: {(d.value / scale) * 100}%"></span>
+							</button>
+						{/each}
+					</div>
+					{#if shown}
+						{@const x = ((shownIndex + 0.5) / chart.length) * 100}
+						<div class="tip" style="left: clamp(70px, {x}%, calc(100% - 70px)); bottom: calc({(shown.value / scale) * 100}% + 12px)" aria-live="polite">
+							<b>{fmt(shown.value)}</b> {METRICS[metric].unit}<br /><span>{dayName(shown.date)}</span>
+						</div>
+					{/if}
 				</div>
 				<div class="axis" aria-hidden="true">
 					{#each chart as d, i (d.date)}
@@ -392,7 +489,7 @@
 			{#each groups as g (g.title)}
 				<div class="group">
 					<h3 class="section-heading group-title">{g.title}</h3>
-					<div class="lists">
+					<div class="lists" style="--cols: {g.cards.length === 4 ? 2 : 3}">
 						{#each g.cards as c (c.id)}
 							{@const total = c.rows.reduce((n, r) => n + r.count, 0)}
 							{@const max = Math.max(1, ...c.rows.map((r) => r.count))}
@@ -417,9 +514,9 @@
 															<span class="row-label" title={r.label}>{r.label}</span>
 															<span class="row-count">{fmt(r.count)}</span>
 															<span class="row-share">{percent(r.count, total)}</span>
+															<span class="row-delta" class:down={delta && !delta.up} title={delta ? `${delta.text} ${compareLabel}` : undefined}>{delta?.text.replace(' ', '') ?? ''}</span>
 														</span>
 														<span class="row-track"><span class="row-bar" style="width: {(r.count / max) * 100}%"></span></span>
-														{#if delta}<span class="row-delta" class:down={!delta.up}>{delta.text} {compareLabel}</span>{/if}
 													</span>
 												{/snippet}
 												{#if r.key}
@@ -503,6 +600,7 @@
 	/* Cards as on the rest of the site (news, team): blush, 10px corners, 24px padding. */
 	.card {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		align-content: start;
 		gap: 8px;
 		min-width: 0;
@@ -583,8 +681,7 @@
 		flex-wrap: wrap;
 		align-items: center;
 		gap: 4px 12px;
-		min-height: 28px;
-		margin-block: -8px 0; /* keep the page's centring (margin-inline: auto) */
+		min-height: 24px;
 	}
 
 	.range b {
@@ -618,6 +715,7 @@
 
 	.results {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr); /* never wider than the screen */
 		gap: 24px;
 		min-width: 0;
 		transition: opacity 0.15s ease;
@@ -637,12 +735,137 @@
 		list-style: none;
 	}
 
+	/* Tiles are buttons: the chosen one is charted below, outlined in red. */
+	.tiles li {
+		display: grid;
+	}
+
 	.tile {
 		display: grid;
+		align-content: start;
 		gap: 4px;
-		padding: 24px;
+		width: 100%;
+		padding: 24px 24px 0;
+		overflow: hidden;
+		border: 1px solid transparent;
 		border-radius: var(--radius);
 		background: var(--blush);
+		color: inherit;
+		font: inherit;
+		text-align: left;
+		cursor: pointer;
+		transition:
+			box-shadow 0.15s ease,
+			border-color 0.15s ease;
+	}
+
+	.tile:hover {
+		box-shadow: 0 8px 24px rgb(148 21 37 / 0.12);
+	}
+
+	.tile[aria-pressed='true'] {
+		border-color: var(--red);
+		box-shadow: inset 0 -3px 0 var(--red);
+	}
+
+	.tile:focus-visible {
+		outline: 2px solid var(--red);
+		outline-offset: 2px;
+	}
+
+	.tile-spark {
+		display: block;
+		width: calc(100% + 48px);
+		height: 36px;
+		margin: 8px -24px 0;
+		overflow: visible;
+	}
+
+	.tile-spark polyline {
+		fill: none;
+		stroke: var(--red);
+		stroke-width: 1.5;
+		stroke-linejoin: round;
+		vector-effect: non-scaling-stroke;
+		opacity: 0.55;
+	}
+
+	.tile[aria-pressed='true'] .tile-spark polyline {
+		opacity: 1;
+	}
+
+	/* At a glance: a few plain sentences with icons. */
+	.glance {
+		gap: 12px;
+	}
+
+	.glance ul {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+		gap: 12px 24px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.glance li {
+		display: flex;
+		gap: 12px;
+		align-items: flex-start;
+		line-height: 24px;
+	}
+
+	.glance b {
+		font-weight: 600;
+	}
+
+	.glance-icon {
+		flex: none;
+		display: grid;
+		place-items: center;
+		width: 32px;
+		height: 32px;
+		border-radius: 50%;
+		background: var(--blush-strong);
+		color: var(--red-text);
+	}
+
+	.glance-icon svg {
+		width: 18px;
+		height: 18px;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+
+	/* Demo notice, and the period bar, which stays in view while scrolling on bigger screens
+	   (just under the site header, which also stays in view). */
+	@media (min-width: 700px) {
+		.toolbar {
+			position: sticky;
+			top: 76px;
+		}
+	}
+
+	.demo {
+		padding: 10px 16px;
+		border-radius: var(--radius);
+		background: var(--blush-strong);
+		color: var(--ink);
+		font-size: 15px;
+	}
+
+	.toolbar {
+		position: relative;
+		z-index: 5;
+		display: grid;
+		gap: 8px;
+		margin-block: -8px; /* keep the page's centring (margin-inline: auto) */
+		padding-block: 8px;
+		background: rgb(var(--bg-rgb) / 0.92);
+		backdrop-filter: blur(8px);
 	}
 
 	.tile-label {
@@ -676,18 +899,72 @@
 		color: var(--muted);
 	}
 
-	.readout b {
-		color: var(--ink);
+
+	/* Daily bars: thin, rounded at the top, 2px gaps; the hit area is the whole column.
+	   Gridlines with values sit behind them (left gutter), plus a dashed average line. */
+	.plot {
+		position: relative;
+		height: 200px;
+		margin: 16px 0 0 40px;
 	}
 
-	/* Daily bars: thin, rounded at the top, 2px gaps; the hit area is the whole column. */
+	.grid span {
+		position: absolute;
+		left: -40px;
+		right: 0;
+		border-top: 1px solid var(--line);
+	}
+
+	.grid i {
+		position: absolute;
+		left: 0;
+		top: -9px;
+		width: 34px;
+		color: var(--muted);
+		font-size: 12px;
+		font-style: normal;
+		line-height: 18px;
+		text-align: right;
+	}
+
+	.grid .avg {
+		left: 0;
+		border-top: 1px dashed var(--red);
+		opacity: 0.7;
+	}
+
+	.grid .avg i {
+		left: auto;
+		right: 0;
+		top: -20px;
+		width: auto;
+		color: var(--red-text);
+	}
+
 	.chart {
+		position: relative;
 		display: flex;
 		align-items: stretch;
 		gap: 2px;
-		height: 180px;
-		padding-top: 8px;
-		border-bottom: 1px solid var(--line);
+		height: 100%;
+	}
+
+	.tip {
+		position: absolute;
+		z-index: 2;
+		translate: -50% 0;
+		padding: 6px 10px;
+		border-radius: 8px;
+		background: var(--dark);
+		color: var(--on-dark);
+		font-size: 13px;
+		line-height: 18px;
+		white-space: nowrap;
+		pointer-events: none;
+	}
+
+	.tip span {
+		opacity: 0.8;
 	}
 
 	.col {
@@ -727,6 +1004,8 @@
 	.axis {
 		display: flex;
 		gap: 2px;
+		margin-left: 40px;
+		padding-top: 6px;
 		font-size: 12px;
 		color: var(--muted);
 	}
@@ -741,6 +1020,7 @@
 	/* Cards in three groups: Music, Audience, Contact & shop. */
 	.group {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: 12px;
 		min-width: 0;
 	}
@@ -749,10 +1029,25 @@
 		margin: 16px 0 0;
 	}
 
+	/* Rows without leftovers: three cards across, or two by two for groups of four. Cards keep
+	   their own height, so opening a row doesn't stretch its neighbours. */
 	.lists {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+		grid-template-columns: minmax(0, 1fr);
+		align-items: start;
 		gap: 24px;
+	}
+
+	@media (min-width: 700px) {
+		.lists {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	@media (min-width: 1100px) {
+		.lists {
+			grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+		}
 	}
 
 	/* The news cards' hover lift. */
@@ -798,6 +1093,7 @@
 
 	.rows {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr); /* long labels shorten with "…" instead of widening */
 		gap: 4px;
 		margin: 12px 0 0;
 		padding: 0;
@@ -870,17 +1166,34 @@
 	}
 
 	/* Change against the period before: rises in ink, falls muted. */
-	.row-delta,
 	.delta {
 		font-size: 13px;
 		font-weight: 600;
 		color: var(--ink);
 	}
 
-	.row-delta.down,
 	.delta.down {
 		font-weight: 500;
 		color: var(--muted);
+	}
+
+	.row-delta {
+		min-width: 3.6em;
+		font-size: 12px;
+		font-weight: 600;
+		font-variant-numeric: tabular-nums;
+		text-align: right;
+		color: var(--ink);
+		white-space: nowrap;
+	}
+
+	.row-delta.down {
+		font-weight: 500;
+		color: var(--muted);
+	}
+
+	.compare {
+		font-size: 14px;
 	}
 
 	.detail {
@@ -988,7 +1301,7 @@
 	}
 
 	.row-share {
-		min-width: 3.2em;
+		min-width: 2.6em;
 		color: var(--muted);
 		font-size: 13px;
 		font-variant-numeric: tabular-nums;
@@ -1025,23 +1338,60 @@
 			padding: 16px;
 		}
 
+		.rows li {
+			margin-inline: 0;
+		}
+
+		.detail {
+			padding-left: 8px;
+		}
+
+		/* Phones: tiles two across, compact. */
+		.tiles {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: 12px;
+		}
+
+		.tile {
+			padding: 14px 14px 0;
+		}
+
 		.tile-value {
-			font-size: 36px;
+			font-size: 30px;
+		}
+
+		.tile-note {
+			font-size: 12px;
+		}
+
+		.tile-note .vs {
+			display: none; /* the toolbar already says what the change compares with */
+		}
+
+		.tiles li:last-child:nth-child(odd) {
+			grid-column: 1 / -1;
+		}
+
+		.tile-spark {
+			width: calc(100% + 28px);
+			height: 28px;
+			margin-inline: -14px;
 		}
 
 		.month {
 			margin-left: 0;
 		}
 
-		.chart {
-			height: 140px;
+		.plot {
+			height: 160px;
 		}
 	}
 
 	@media (prefers-reduced-motion: reduce) {
 		.results,
 		.list,
-		.chev {
+		.chev,
+		.tile {
 			transition: none;
 		}
 	}

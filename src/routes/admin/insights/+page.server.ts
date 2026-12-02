@@ -1,7 +1,8 @@
 import { redirect } from '@sveltejs/kit';
 import { UMAMI_SHARE_URL } from '$app/env/private';
 import { getMember } from '#lib/server/admin-session.ts';
-import { months, readDays, statsConfigured, today } from '#lib/server/stats.ts';
+import { datesBetween, months, readDays, statsConfigured, today } from '#lib/server/stats.ts';
+import { demoDays } from '#lib/server/stats-demo.ts';
 import type { PageServerLoad } from './$types';
 
 export const prerender = false;
@@ -23,8 +24,10 @@ function shift(date: string, days: number) {
 }
 
 export const load: PageServerLoad = async ({ cookies, url }) => {
-	if (!(await getMember(cookies))) redirect(303, '/admin/login');
-	if (!statsConfigured()) return { ready: false as const };
+	// Local only: /admin/insights?demo shows made-up numbers to try the page (no sign-in needed).
+	const demo = import.meta.env.DEV && url.searchParams.has('demo');
+	if (!demo && !(await getMember(cookies))) redirect(303, '/admin/login');
+	if (!demo && !statsConfigured()) return { ready: false as const };
 
 	const end = today();
 	const umami = shareUrl(UMAMI_SHARE_URL);
@@ -41,6 +44,12 @@ export const load: PageServerLoad = async ({ cookies, url }) => {
 		const monthEnd = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
 		last = monthEnd < end ? monthEnd : end;
 	}
+	if (demo) {
+		const all = demoDays(datesBetween(shift(end, -364), end));
+		const days = all.filter((d) => d.date >= start && d.date <= last);
+		const saved = [...new Set(all.map((d) => d.date.slice(0, 7)))].reverse();
+		return { ready: true as const, months: saved, month: isMonth ? month : null, days, umami, demo };
+	}
 	const [saved, days] = await Promise.all([months(), readDays(start, last)]);
-	return { ready: true as const, months: saved, month: isMonth ? month : null, days, umami };
+	return { ready: true as const, months: saved, month: isMonth ? month : null, days, umami, demo };
 };
