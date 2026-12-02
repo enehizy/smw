@@ -12,9 +12,11 @@
 
 	let { children }: LayoutProps = $props();
 	// The CMS live preview (/admin/preview/…) draws its own header and footer from the draft.
-	// The Insights dashboard is a full-screen app with its own menu.
+	// The admin dashboard (Insights, Team) is a full-screen app with its own menu.
 	const bare = $derived(
-		page.url.pathname.startsWith('/admin/preview/') || page.url.pathname.startsWith('/admin/insights')
+		page.url.pathname.startsWith('/admin/preview/') ||
+			page.url.pathname.startsWith('/admin/insights') ||
+			page.url.pathname.startsWith('/admin/team')
 	);
 	// Admin screens (sign in, setup, invites, team) need no site navigation.
 	const admin = $derived(page.url.pathname.startsWith('/admin'));

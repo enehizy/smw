@@ -1,6 +1,4 @@
-import { redirect } from '@sveltejs/kit';
 import { UMAMI_SHARE_URL } from '$app/env/private';
-import { getMember } from '#lib/server/admin-session.ts';
 import { datesBetween, months, readDays, statsConfigured, today } from '#lib/server/stats.ts';
 import { demoDays } from '#lib/server/stats-demo.ts';
 import type { PageServerLoad } from './$types';
@@ -23,13 +21,10 @@ function shift(date: string, days: number) {
 	return d.toISOString().slice(0, 10);
 }
 
-export const load: PageServerLoad = async ({ cookies, url }) => {
-	// Local only: /admin/insights?demo shows made-up numbers to try the page (no sign-in needed).
-	const demo = import.meta.env.DEV && url.searchParams.has('demo');
-	const member = demo ? null : await getMember(cookies);
-	if (!demo && !member) redirect(303, '/admin/login');
-	const me = { name: member?.name ?? 'Demo', owner: member?.role === 'owner' };
-	if (!demo && !statsConfigured()) return { ready: false as const, me };
+// Sign-in is checked by the dashboard layout; ?demo (local only) shows made-up numbers.
+export const load: PageServerLoad = async ({ parent, url }) => {
+	const { demo } = await parent();
+	if (!demo && !statsConfigured()) return { ready: false as const };
 
 	const end = today();
 	const umami = shareUrl(UMAMI_SHARE_URL);
@@ -50,8 +45,8 @@ export const load: PageServerLoad = async ({ cookies, url }) => {
 		const all = demoDays(datesBetween(shift(end, -364), end));
 		const days = all.filter((d) => d.date >= start && d.date <= last);
 		const saved = [...new Set(all.map((d) => d.date.slice(0, 7)))].reverse();
-		return { ready: true as const, me, months: saved, month: isMonth ? month : null, days, umami, demo };
+		return { ready: true as const, months: saved, month: isMonth ? month : null, days, umami, demo };
 	}
 	const [saved, days] = await Promise.all([months(), readDays(start, last)]);
-	return { ready: true as const, me, months: saved, month: isMonth ? month : null, days, umami, demo };
+	return { ready: true as const, months: saved, month: isMonth ? month : null, days, umami, demo };
 };

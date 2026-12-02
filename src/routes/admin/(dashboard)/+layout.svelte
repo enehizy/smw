@@ -1,0 +1,449 @@
+<script lang="ts">
+	import ThemeToggle from '#lib/components/ThemeToggle.svelte';
+	import { site } from '#lib/content.ts';
+	import { afterNavigate } from '$app/navigation';
+	import { page } from '$app/state';
+	import { ICONS, provideMenu } from './menu.ts';
+	import type { LayoutProps } from './$types';
+
+	// The admin dashboard: a left menu (a drawer on tablets and phones) around Insights and Team.
+	let { data, children }: LayoutProps = $props();
+
+	let menuOpen = $state(false);
+	provideMenu(() => (menuOpen = true));
+	afterNavigate(() => (menuOpen = false));
+
+	/** Keep ?demo on links while trying the dashboard on your own computer. */
+	const withDemo = (href: string) => (data.demo ? `${href}${href.includes('?') ? '&' : '?'}demo` : href);
+
+	const onInsights = $derived(page.url.pathname.startsWith('/admin/insights'));
+	const view = $derived(onInsights ? (page.url.searchParams.get('view') ?? 'overview') : null);
+	const stats = [
+		{ id: 'overview', label: 'Overview', icon: ICONS.overview },
+		{ id: 'music', label: 'Music', icon: ICONS.music },
+		{ id: 'audience', label: 'Audience', icon: ICONS.audience },
+		{ id: 'contact', label: 'Contact & shop', icon: ICONS.contact }
+	];
+	/** A section's address, keeping the period already chosen (7/30/90 days or a month). */
+	function statsHref(id: string) {
+		const q = new URLSearchParams();
+		if (id !== 'overview') q.set('view', id);
+		for (const k of ['days', 'month']) {
+			const v = onInsights ? page.url.searchParams.get(k) : null;
+			if (v) q.set(k, v);
+		}
+		return withDemo(`/admin/insights${q.size ? `?${q}` : ''}`);
+	}
+	const onTeam = $derived(page.url.pathname.startsWith('/admin/team'));
+	const words = site.name.split(/\s+/);
+</script>
+
+{#snippet icon(d: string)}
+	<svg viewBox="0 0 24 24" aria-hidden="true"><path {d} /></svg>
+{/snippet}
+
+<svelte:head>
+	<meta name="robots" content="noindex" />
+</svelte:head>
+
+<div class="dash" class:menu-open={menuOpen}>
+	<a class="skip" href="#main">Skip to content</a>
+
+	<aside class="side" aria-label="Dashboard menu">
+		<div class="brand">
+			<a href="/" class="mark" aria-label="{site.name}, website"><img src={site.logo} alt="" width="36" height="36" /></a>
+			<div>
+				<p class="brand-name">{words.slice(0, 2).join(' ')}</p>
+				<p class="brand-sub">Dashboard</p>
+			</div>
+			<button type="button" class="icon-btn close" aria-label="Close menu" onclick={() => (menuOpen = false)}>
+				{@render icon(ICONS.close)}
+			</button>
+		</div>
+
+		<nav aria-label="Dashboard">
+			<p class="nav-label">Statistics</p>
+			{#each stats as s (s.id)}
+				<a class="nav-item" href={statsHref(s.id)} aria-current={view === s.id ? 'page' : undefined}>
+					{@render icon(s.icon)}<span>{s.label}</span>
+				</a>
+			{/each}
+
+			<p class="nav-label">Manage</p>
+			<a class="nav-item" href={withDemo('/admin/team')} aria-current={onTeam ? 'page' : undefined}>
+				{@render icon(ICONS.team)}<span>Team</span>
+			</a>
+			<a class="nav-item" href="/admin">{@render icon(ICONS.edit)}<span>Content manager</span></a>
+			<a class="nav-item" href="/" target="_blank" rel="noopener noreferrer">
+				{@render icon(ICONS.web)}<span>View website</span><span class="ext" aria-hidden="true">↗</span>
+			</a>
+		</nav>
+
+		<div class="side-foot">
+			<div class="me">
+				<span class="avatar" aria-hidden="true">{data.me.name.charAt(0).toUpperCase()}</span>
+				<span class="me-text">
+					<span class="me-name">{data.me.name}</span>
+					<span class="me-role">{data.me.owner ? 'Owner' : 'Editor'}</span>
+				</span>
+				<ThemeToggle />
+			</div>
+			{#if !data.demo}
+				<a class="nav-item" href="/admin/logout">{@render icon(ICONS.out)}<span>Sign out</span></a>
+			{/if}
+		</div>
+	</aside>
+	<button type="button" class="scrim" aria-label="Close menu" tabindex="-1" onclick={() => (menuOpen = false)}></button>
+
+	<div class="content">
+		{@render children()}
+	</div>
+</div>
+
+<style>
+	/* Dashboard surfaces: a soft canvas with white panels (dark: graphite). Pages use --canvas
+	   and --panel for their own parts. */
+	.dash {
+		--canvas: #f6f6f7;
+		--panel: #ffffff;
+		--side: #ffffff;
+		--side-w: 248px;
+		display: grid;
+		grid-template-columns: var(--side-w) minmax(0, 1fr);
+		min-height: 100vh;
+		min-height: 100dvh;
+		/* The menu's column is white all the way down, however long the page. */
+		background: linear-gradient(
+			to right,
+			var(--side) var(--side-w),
+			var(--line) var(--side-w) calc(var(--side-w) + 1px),
+			var(--canvas) 0
+		);
+		color: var(--ink);
+	}
+
+	:global(:root[data-theme='dark']) .dash {
+		--canvas: #121212;
+		--panel: #1b1b1c;
+		--side: #161617;
+	}
+
+	.skip {
+		position: absolute;
+		left: 16px;
+		top: -60px;
+		z-index: 100;
+		padding: 8px 16px;
+		border-radius: var(--radius);
+		background: var(--red);
+		color: var(--on-accent);
+	}
+
+	.skip:focus {
+		top: 16px;
+	}
+
+	svg {
+		width: 20px;
+		height: 20px;
+		flex: none;
+	}
+
+	svg path {
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 1.8;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+
+	.side {
+		position: sticky;
+		top: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+		height: 100vh;
+		height: 100dvh;
+		padding: 20px 14px;
+		overflow-y: auto;
+	}
+
+	.brand {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		padding: 0 8px 16px;
+	}
+
+	.mark img {
+		display: block;
+		border-radius: 50%;
+	}
+
+	.brand p {
+		margin: 0;
+	}
+
+	.brand-name {
+		font: 600 15px/20px var(--font-heading);
+	}
+
+	.brand-sub {
+		color: var(--red-text);
+		font: 600 12px/16px var(--font-heading);
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+	}
+
+	nav {
+		display: grid;
+		gap: 2px;
+	}
+
+	.nav-label {
+		margin: 16px 12px 6px;
+		color: var(--muted);
+		font: 600 11px/16px var(--font-heading);
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+	}
+
+	.nav-item {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		width: 100%;
+		padding: 9px 12px;
+		border-radius: 8px;
+		color: var(--ink);
+		font: 500 15px/22px var(--font-heading);
+	}
+
+	.nav-item svg {
+		color: var(--muted);
+	}
+
+	.nav-item:hover {
+		background: var(--canvas);
+	}
+
+	.nav-item[aria-current='page'] {
+		background: var(--blush-strong);
+		color: var(--red-text);
+	}
+
+	.nav-item[aria-current='page'] svg {
+		color: var(--red-text);
+	}
+
+	.nav-item:focus-visible,
+	.icon-btn:focus-visible {
+		outline: 2px solid var(--red);
+		outline-offset: 2px;
+	}
+
+	.ext {
+		margin-left: auto;
+		color: var(--muted);
+		font-size: 13px;
+	}
+
+	.side-foot {
+		display: grid;
+		gap: 4px;
+		margin-top: auto;
+		padding-top: 12px;
+		border-top: 1px solid var(--line);
+	}
+
+	.me {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		padding: 6px 4px 6px 12px;
+	}
+
+	.avatar {
+		display: grid;
+		place-items: center;
+		width: 32px;
+		height: 32px;
+		flex: none;
+		border-radius: 50%;
+		background: var(--red);
+		color: var(--on-accent);
+		font: 600 14px var(--font-heading);
+	}
+
+	.me-text {
+		display: grid;
+		flex: 1;
+		min-width: 0;
+	}
+
+	.me-name {
+		overflow: hidden;
+		font: 500 14px/18px var(--font-heading);
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.me-role {
+		color: var(--muted);
+		font-size: 12px;
+		line-height: 16px;
+	}
+
+	.icon-btn {
+		display: grid;
+		place-items: center;
+		width: 40px;
+		height: 40px;
+		padding: 0;
+		border: 1px solid var(--line);
+		border-radius: 10px;
+		background: var(--panel);
+		color: var(--ink);
+		cursor: pointer;
+	}
+
+	.close,
+	.scrim {
+		display: none;
+	}
+
+	.content {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+	}
+
+	/* ---- Shared by every dashboard page: the main area and its white panels ---- */
+	.content :global(main) {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		align-content: start;
+		gap: 20px;
+		width: 100%;
+		max-width: 1400px;
+		padding: 24px 32px 40px;
+		transition: opacity 0.15s ease;
+	}
+
+	.content :global(main:focus) {
+		outline: none;
+	}
+
+	.content :global(main.loading) {
+		opacity: 0.5;
+		pointer-events: none;
+	}
+
+	.content :global(.notice) {
+		margin: 0;
+		padding: 10px 14px;
+		border-radius: 10px;
+		background: var(--blush-strong);
+		font-size: 14px;
+	}
+
+	.content :global(.panel) {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		align-content: start;
+		gap: 12px;
+		min-width: 0;
+		padding: 20px;
+		border: 1px solid var(--line);
+		border-radius: var(--radius);
+		background: var(--panel);
+	}
+
+	.content :global(.panel-head) {
+		display: flex;
+		justify-content: space-between;
+		gap: 12px;
+	}
+
+	.content :global(.panel h2) {
+		margin: 0;
+		font: 600 16px/24px var(--font-heading);
+	}
+
+	.content :global(.muted) {
+		margin: 0;
+		color: var(--muted);
+		font-size: 13px;
+		line-height: 18px;
+	}
+
+	.content :global(.message) {
+		max-width: 720px;
+		padding: 28px;
+	}
+
+	.content :global(.message h2) {
+		font-size: 20px;
+	}
+
+	.content :global(.message p) {
+		margin: 0;
+	}
+
+	/* Tablets and phones: the menu becomes a drawer, opened from each page's top bar. */
+	@media (max-width: 900px) {
+		.content :global(main) {
+			padding: 16px 16px 32px;
+		}
+
+		.dash {
+			grid-template-columns: minmax(0, 1fr);
+			background: var(--canvas);
+		}
+
+		.side {
+			position: fixed;
+			inset: 0 auto 0 0;
+			z-index: 40;
+			width: min(300px, 85vw);
+			background: var(--side);
+			translate: -100% 0;
+			transition: translate 0.2s ease;
+		}
+
+		.menu-open .side {
+			translate: 0 0;
+			box-shadow: 0 0 40px rgb(0 0 0 / 0.25);
+		}
+
+		.scrim {
+			position: fixed;
+			inset: 0;
+			z-index: 30;
+			display: block;
+			border: 0;
+			background: rgb(0 0 0 / 0.35);
+			opacity: 0;
+			pointer-events: none;
+			transition: opacity 0.2s ease;
+		}
+
+		.menu-open .scrim {
+			opacity: 1;
+			pointer-events: auto;
+		}
+
+		.close {
+			display: grid;
+			margin-left: auto;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.side,
+		.scrim {
+			transition: none;
+		}
+	}
+</style>

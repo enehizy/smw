@@ -52,10 +52,10 @@ const splashStyle = `
 	@media (prefers-reduced-motion: reduce) { #smw-splash .spin { animation-duration: 2.4s; } }
 `;
 
-// Links to the Insights page (visitor statistics) and the team page (invites, passkeys, sign out).
-// The CMS has no setting for extra links, so a script moves them into the right-hand buttons of the CMS's top bar, next to the
+// A link to the admin dashboard (visitor statistics, team, invites, passkeys, sign out).
+// The CMS has no setting for extra links, so a script moves it into the right-hand buttons of the CMS's top bar, next to the
 // account menu, and puts it back if the CMS redraws the bar. Until the bar exists (or if a CMS
-// update changes its layout) they float in the bottom corners instead.
+// update changes its layout) it floats in the bottom corner instead.
 const teamLinkStyle = `
 	.smw-link {
 		position: fixed; right: 16px; bottom: 16px; z-index: 1000;
@@ -65,7 +65,6 @@ const teamLinkStyle = `
 		font: 600 13px/1 'Montserrat', system-ui, sans-serif; letter-spacing: 0.02em;
 		transition: background-color 0.15s ease;
 	}
-	#smw-insights { right: auto; left: 16px; }
 	.smw-link.in-bar { position: static; margin-inline-end: 8px; }
 	.smw-link:hover { background: #8f1522; border-color: #8f1522; }
 	.smw-link:focus-visible { outline: 2px solid #b71c2c; outline-offset: 2px; }
@@ -85,13 +84,9 @@ const teamLinkStyle = `
 `;
 
 const teamLink = `
-	<a id="smw-insights" class="smw-link" href="/admin/insights" title="Visitors, listen clicks, video plays and enquiries">
-		<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10m6 10V4m6 16v-7m4 7H2" /></svg>
-		<span>Insights</span>
-	</a>
-	<a id="smw-team" class="smw-link" href="/admin/team" title="Invite editors, add passkeys or sign out">
-		<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 9a7 7 0 0 1 14 0m1-9a3 3 0 1 0 0-6m2 15a6 6 0 0 0-3.5-5.4" /></svg>
-		<span>Manage team</span>
+	<a id="smw-dashboard" class="smw-link" href="/admin/insights" title="Statistics, team and invites">
+		<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13h8V3H3v10Zm0 8h8v-6H3v6Zm10 0h8V11h-8v10Zm0-18v6h8V3h-8Z" /></svg>
+		<span>Dashboard</span>
 	</a>
 `;
 

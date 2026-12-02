@@ -1,15 +1,26 @@
-import { fail, redirect } from '@sveltejs/kit';
+import { fail } from '@sveltejs/kit';
 import { getMember } from '#lib/server/admin-session.ts';
 import { cancelInvite, createInvite, members, openInvites, removeMember } from '#lib/server/admin-team.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const prerender = false;
 
-export const load: PageServerLoad = async ({ cookies }) => {
-	const me = await getMember(cookies);
-	if (!me) redirect(303, '/admin/login');
+const ago = (hours: number) => new Date(Date.now() - hours * 3600_000).toISOString();
+
+// Sign-in is checked by the dashboard layout. ?demo (local only) shows a made-up team.
+export const load: PageServerLoad = async ({ parent }) => {
+	const { demo } = await parent();
+	if (demo) {
+		return {
+			members: [
+				{ id: 'demo', name: 'Demo', role: 'owner' as const, devices: 2, lastUsedAt: ago(0.2) },
+				{ id: 'kemi', name: 'Kemi', role: 'editor' as const, devices: 1, lastUsedAt: ago(26) },
+				{ id: 'tunde', name: 'Tunde', role: 'editor' as const, devices: 3, lastUsedAt: ago(24 * 9) }
+			],
+			invites: [{ token: 'demo', name: 'Ada', expiresAt: new Date(Date.now() + 17 * 3600_000).toISOString() }]
+		};
+	}
 	return {
-		me: { id: me.id, name: me.name, role: me.role },
 		members: (await members()).map((m) => ({
 			id: m.id,
 			name: m.name,
