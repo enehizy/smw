@@ -479,10 +479,15 @@
 		line-height: 21px;
 	}
 
-	/* Invite dialog */
+	/* Invite dialog: the shared Modal is see-through, so the dialog brings its own card. */
 	.dialog {
 		display: grid;
 		gap: 16px;
+		padding: 28px;
+		border: 1px solid var(--line);
+		border-radius: 16px;
+		background: var(--panel, var(--bg));
+		box-shadow: 0 24px 60px rgb(0 0 0 / 0.25);
 	}
 
 	.dialog h2 {
@@ -533,6 +538,10 @@
 	@media (max-width: 640px) {
 		.action {
 			flex: 1;
+		}
+
+		.dialog {
+			padding: 20px;
 		}
 
 		.tiles {
