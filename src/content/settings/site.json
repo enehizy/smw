@@ -38,6 +38,24 @@
     "title": "Menu"
   },
   "analytics": {
+    "statsLinks": [
+      {
+        "label": "Spotify for Artists",
+        "url": "https://artists.spotify.com"
+      },
+      {
+        "label": "YouTube Studio",
+        "url": "https://studio.youtube.com"
+      },
+      {
+        "label": "Apple Music",
+        "url": "https://artists.apple.com"
+      },
+      {
+        "label": "Audiomack",
+        "url": "https://audiomack.com"
+      }
+    ],
     "umamiWebsiteId": "1db30d91-f303-4845-b985-6e2a52846bc0"
   },
   "advanced": {

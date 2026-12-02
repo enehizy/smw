@@ -75,6 +75,15 @@
 				</a>
 			{/each}
 
+			{#if site.statsLinks.length}
+				<p class="nav-label">Platform stats</p>
+				{#each site.statsLinks as l (l.href)}
+					<a class="nav-item" href={l.href} target="_blank" rel="noopener noreferrer">
+						{@render icon(ICONS.chart)}<span>{l.label}</span><span class="ext" aria-hidden="true">↗</span>
+					</a>
+				{/each}
+			{/if}
+
 			<p class="nav-label">Manage</p>
 			<a class="nav-item" href={withDemo('/admin/team')} aria-current={onTeam ? 'page' : undefined}>
 				{@render icon(ICONS.team)}<span>Team</span>

@@ -467,6 +467,10 @@ export const site = fileContent(
 		...strings(data, ['name', 'logo', 'address', 'copyright', 'allPlatformsLabel', 'noVideosText'] as const),
 		/** Umami website ID for visitor statistics (Site settings → General → Visitor statistics). */
 		umamiWebsiteId: /^[0-9a-f-]{36}$/i.test(text(data.umamiWebsiteId)) ? text(data.umamiWebsiteId) : '',
+		/** Links to each platform's own stats (Site settings → General → Visitor statistics), in the Dashboard menu. */
+		statsLinks: list(data.statsLinks)
+			.map((l) => ({ label: text((l as Raw).label), href: cleanUrl((l as Raw).url) }))
+			.filter((l) => l.label && l.href),
 		/** Tag on the Shop link; edited with the menu labels (older files keep it at the top level). */
 		shopBadge: text(((data.menu ?? {}) as Raw).shopBadge ?? data.shopBadge),
 		menu: strings((data.menu ?? {}) as Raw, ['home', 'about', 'artists', 'news', 'contact', 'shop', 'title'] as const),

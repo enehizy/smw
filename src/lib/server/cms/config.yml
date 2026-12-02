@@ -571,9 +571,19 @@ collections:
             label: Visitor statistics
             widget: object
             collapsed: true
-            hint: Optional extra statistics in Umami (umami.is). The site counts visits, listen clicks, video plays and enquiries itself; see them under Insights at the top of the content manager.
+            hint: The site counts visits, listen clicks, video plays and enquiries itself; see them in the Dashboard (button at the top of the content manager).
             fields:
-              - { name: umamiWebsiteId, label: Umami website ID, widget: string, required: false, hint: 'Umami → Websites → your site → Edit → Website ID (looks like 1a2b3c4d-…). Leave empty to turn statistics off.' }
+              - name: statsLinks
+                label: Platform stats links
+                label_singular: Link
+                widget: list
+                required: false
+                summary: '{{label}}'
+                hint: Shown under “Platform stats” in the Dashboard menu, for streams, listeners and watch time on each platform. Open your stats page there, copy the address from the browser and paste it here.
+                fields:
+                  - { name: label, label: Name, widget: string, hint: e.g. Spotify for Artists }
+                  - { name: url, label: Link, widget: string, hint: 'e.g. https://artists.spotify.com' }
+              - { name: umamiWebsiteId, label: Umami website ID, widget: string, required: false, hint: 'Optional extra statistics in Umami (umami.is). Umami → Websites → your site → Edit → Website ID (looks like 1a2b3c4d-…). Leave empty to turn Umami off.' }
           - name: advanced
             label: Advanced (rarely needed)
             widget: object
