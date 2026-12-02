@@ -7,12 +7,14 @@
 
 	let { data }: PageProps = $props();
 
-
 	const fmt = (n: number) => n.toLocaleString('en-GB');
 	const monthName = (key: string) =>
 		new Date(`${key}-01T00:00:00Z`).toLocaleString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 	const dayName = (iso: string) =>
 		new Date(`${iso}T00:00:00Z`).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+	const shortDay = (iso: string) =>
+		new Date(`${iso}T00:00:00Z`).toLocaleString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+	const percent = (n: number, total: number) => (total ? `${Math.round((n / total) * 100)}%` : '');
 
 	let countryNames: Intl.DisplayNames | null = null;
 	try {
@@ -28,13 +30,19 @@
 		}
 	};
 
-	// 7 / 30 / 90 days are cut from the 90 days already loaded, so switching is instant.
+	// Period. 7 / 30 / 90 days are cut from the 90 days already loaded, so switching is instant.
+	// Clicking a bar narrows everything to that one day; clicking it again (or a period) goes back.
 	const RANGES = [7, 30, 90];
 	const initial = Number(page.url.searchParams.get('days'));
 	let range = $state(RANGES.includes(initial) ? initial : 30);
+	let day = $state<string | null>(null);
+	let hover = $state<number | null>(null);
+	let expanded = $state<Record<string, boolean>>({});
 	const month = $derived(data.ready ? data.month : null);
+	const loading = $derived(!!navigating.to);
 
 	function pick(days: number) {
+		day = null;
 		hover = null;
 		if (month) {
 			goto(`?days=${days}`); // back from a month: load the last 90 days
@@ -44,25 +52,29 @@
 		replaceState(`?days=${days}`, {}); // keep the choice in the address, without reloading
 	}
 
-	const stats = $derived(data.ready ? summarize(month ? data.days : data.days.slice(-range)) : null);
-	const loading = $derived(!!navigating.to);
+	const period = $derived(data.ready ? (month ? data.days : data.days.slice(-range)) : []);
+	const stats = $derived(data.ready ? summarize(day ? period.filter((d) => d.date === day) : period) : null);
+
+	// Daily chart: always the whole period, with the chosen day highlighted.
+	const chart = $derived(period.map((d) => ({ date: d.date, visitors: d.visitors, pageviews: d.fields.pv ?? 0 })));
+	const peak = $derived(Math.max(1, ...chart.map((d) => d.visitors)));
+	const shown = $derived(hover !== null ? chart[hover] : day ? chart.find((d) => d.date === day) : null);
+	const labelEvery = $derived(Math.max(1, Math.ceil(chart.length / 8)));
+
 	const eventCount = (name: string) => stats?.events.find((e) => e.label === name)?.count ?? 0;
 	const detail = (key: string): Row[] => stats?.details[key] ?? [];
-	// Visits with no other site recorded came straight in (typed, bookmarked, or an app that hides it).
+	// Visitors with no other site recorded came straight in (typed, bookmarked, or an app that hides it).
 	const direct = $derived(stats ? Math.max(0, stats.visitors - stats.referrers.reduce((n, r) => n + r.count, 0)) : 0);
-
-	// Daily chart: visitors per day as bars, hover or focus a bar for the numbers.
-	const days = $derived(stats?.days ?? []);
-	const peak = $derived(Math.max(1, ...days.map((d) => d.visitors)));
-	let hover = $state<number | null>(null);
-	const shown = $derived(hover === null ? null : days[hover]);
-	const labelEvery = $derived(Math.max(1, Math.ceil(days.length / 8)));
 
 	const tiles = $derived(
 		stats
 			? [
-					{ label: 'Visitors', value: stats.visitors, note: 'different people each day' },
-					{ label: 'Page views', value: stats.pageviews, note: stats.visitors ? `${(stats.pageviews / stats.visitors).toFixed(1)} per visitor` : 'pages opened' },
+					{ label: 'Visitors', value: stats.visitors, note: 'people, counted once a day' },
+					{
+						label: 'Page views',
+						value: stats.pageviews,
+						note: stats.visitors ? `${(stats.pageviews / stats.visitors).toFixed(1)} per visitor` : 'pages opened'
+					},
 					{ label: 'Listen clicks', value: eventCount('Listen'), note: 'to Spotify, Apple Music…' },
 					{ label: 'Video plays', value: eventCount('Video play'), note: 'on the site' },
 					{ label: 'Enquiries', value: eventCount('Enquiry'), note: 'contact form sent' }
@@ -70,28 +82,113 @@
 			: []
 	);
 
-	const lists = $derived(
+	type Card = { id: string; title: string; hint: string; rows: Row[]; empty: string };
+
+	const groups = $derived<{ title: string; cards: Card[] }[]>(
 		stats
 			? [
-					{ title: 'Most listened releases', hint: 'Clicks on a release’s listen links', rows: detail('Listen:release') },
-					{ title: 'Streaming platforms', hint: 'Which platform listeners chose', rows: detail('Listen:platform') },
-					{ title: 'Most played videos', hint: 'Plays on the site', rows: detail('Video play:video') },
-					{ title: 'Top pages', hint: 'Page views', rows: stats.pages.map((r) => ({ ...r, label: r.label === '/' ? 'Home' : r.label })) },
 					{
-						title: 'Where visitors come from',
-						hint: 'Sites and apps that sent people here',
-						rows: [...stats.referrers, ...(direct ? [{ label: 'Direct / unknown', count: direct }] : [])]
+						title: 'Music',
+						cards: [
+							{
+								id: 'releases',
+								title: 'Most listened releases',
+								hint: 'Clicks on a release’s listen links',
+								rows: detail('Listen:release'),
+								empty: 'Shows when someone opens a release and picks where to listen.'
+							},
+							{
+								id: 'platforms',
+								title: 'Streaming platforms',
+								hint: 'Where listeners went',
+								rows: detail('Listen:platform'),
+								empty: 'Spotify, Apple Music and the others, as listeners choose them.'
+							},
+							{
+								id: 'videos',
+								title: 'Most played videos',
+								hint: 'Plays on the site',
+								rows: detail('Video play:video'),
+								empty: 'Shows when someone plays a video on the site.'
+							}
+						]
 					},
-					{ title: 'Countries', hint: 'Page views', rows: stats.countries.map((r) => ({ ...r, label: country(r.label) })) },
-					{ title: 'Devices', hint: 'Page views', rows: stats.devices },
-					{ title: 'Enquiries by subject', hint: 'Contact form messages sent', rows: detail('Enquiry:subject') },
-					{ title: 'Social links', hint: 'Clicks in the footer', rows: detail('Social click:platform') },
-					{ title: 'Merch', hint: 'Clicks on “Buy”', rows: detail('Merch click:item') },
-					{ title: 'All actions', hint: 'Every tracked click and form', rows: stats.events }
+					{
+						title: 'Audience',
+						cards: [
+							{
+								id: 'pages',
+								title: 'Top pages',
+								hint: 'Page views',
+								rows: stats.pages.map((r) => ({ ...r, label: r.label === '/' ? 'Home' : r.label })),
+								empty: 'Shows once people visit the site.'
+							},
+							{
+								id: 'sources',
+								title: 'Where visitors come from',
+								hint: 'Sites and apps that sent people here',
+								rows: [...stats.referrers, ...(direct ? [{ label: 'Direct / unknown', count: direct }] : [])],
+								empty: 'Instagram, Google, WhatsApp… as people arrive from them.'
+							},
+							{
+								id: 'countries',
+								title: 'Countries',
+								hint: 'Page views',
+								rows: stats.countries.map((r) => ({ ...r, label: country(r.label) })),
+								empty: 'Shows once people visit the site.'
+							},
+							{
+								id: 'devices',
+								title: 'Devices',
+								hint: 'Page views',
+								rows: stats.devices,
+								empty: 'Mobile, tablet or desktop.'
+							}
+						]
+					},
+					{
+						title: 'Contact & shop',
+						cards: [
+							{
+								id: 'enquiries',
+								title: 'Enquiries by subject',
+								hint: 'Contact form messages sent',
+								rows: detail('Enquiry:subject'),
+								empty: 'Shows when someone sends the contact form.'
+							},
+							{
+								id: 'actions',
+								title: 'Other actions',
+								hint: 'Calls, socials, shop',
+								rows: [
+									{ label: 'Phone number tapped', count: eventCount('Call click') },
+									{ label: 'Social link clicked', count: eventCount('Social click') },
+									{ label: 'Merch “Buy” clicked', count: eventCount('Merch click') },
+									{ label: 'Shop launch sign-up', count: eventCount('Launch sign-up') }
+								].filter((r) => r.count),
+								empty: 'Phone taps, social links, merch and shop sign-ups.'
+							},
+							{
+								id: 'socials',
+								title: 'Social links',
+								hint: 'Clicks in the footer',
+								rows: detail('Social click:platform'),
+								empty: 'Shows when someone opens a social link in the footer.'
+							},
+							{
+								id: 'merch',
+								title: 'Merch',
+								hint: 'Clicks on “Buy”',
+								rows: detail('Merch click:item'),
+								empty: 'Shows when someone clicks “Buy” on an item.'
+							}
+						]
+					}
 				]
 			: []
 	);
 
+	const SHOW = 5;
 </script>
 
 <svelte:head>
@@ -128,7 +225,9 @@
 	{:else if stats}
 		<nav class="periods" aria-label="Period">
 			{#each RANGES as d (d)}
-				<button type="button" class="chip" aria-pressed={!month && range === d} onclick={() => pick(d)}>{d} days</button>
+				<button type="button" class="chip" aria-pressed={!month && !day && range === d} onclick={() => pick(d)}>
+					{d} days
+				</button>
 			{/each}
 			{#if data.months.length}
 				<label class="month">
@@ -138,6 +237,7 @@
 						value={month ?? ''}
 						onchange={(e) => {
 							const v = e.currentTarget.value;
+							day = null;
 							hover = null;
 							goto(v ? `?month=${v}` : `?days=${range}`);
 						}}
@@ -149,84 +249,118 @@
 			{/if}
 		</nav>
 
-		<p class="card-text range">
+		<div class="range">
 			{#if loading}
-				Loading…
+				<span class="card-text">Loading…</span>
+			{:else if day}
+				<span class="card-text"><b>{dayName(day)}</b> only</span>
+				<button type="button" class="clear" onclick={() => (day = null)}>
+					Show {month ? monthName(month) : `all ${range} days`}
+					<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+				</button>
 			{:else if month}
-				{monthName(month)}
-			{:else}
-				{dayName(stats.start)} – today
+				<span class="card-text">{monthName(month)}</span>
+			{:else if period.length}
+				<span class="card-text">{dayName(period[0].date)} – today</span>
 			{/if}
-		</p>
+		</div>
 
 		<div class="results" class:loading>
-
-		<ul class="tiles">
-			{#each tiles as t (t.label)}
-				<li class="tile">
-					<span class="tile-label">{t.label}</span>
-					<span class="tile-value">{fmt(t.value)}</span>
-					<span class="tile-note">{t.note}</span>
-				</li>
-			{/each}
-		</ul>
-
-		<div class="card">
-			<div class="card-head">
-				<h3 class="card-title">Visitors per day</h3>
-				<p class="card-text readout" aria-live="polite">
-					{#if shown}
-						<b>{dayName(shown.date)}</b> · {fmt(shown.visitors)} visitors · {fmt(shown.pageviews)} page views
-					{:else}
-						Hover or tap a bar for the numbers
-					{/if}
-				</p>
-			</div>
-			<div class="chart" role="group" aria-label="Visitors per day" onmouseleave={() => (hover = null)}>
-				{#each days as d, i (d.date)}
-					<button
-						type="button"
-						class="col"
-						class:active={hover === i}
-						aria-label="{dayName(d.date)}: {d.visitors} visitors, {d.pageviews} page views"
-						onmouseenter={() => (hover = i)}
-						onfocus={() => (hover = i)}
-						onclick={() => (hover = i)}
-					>
-						<span class="bar" style="height: {(d.visitors / peak) * 100}%"></span>
-					</button>
+			<ul class="tiles">
+				{#each tiles as t (t.label)}
+					<li class="tile">
+						<span class="tile-label">{t.label}</span>
+						<span class="tile-value">{fmt(t.value)}</span>
+						<span class="tile-note">{t.note}</span>
+					</li>
 				{/each}
-			</div>
-			<div class="axis" aria-hidden="true">
-				{#each days as d, i (d.date)}
-					<span>{i % labelEvery === 0 ? new Date(`${d.date}T00:00:00Z`).toLocaleString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }) : ''}</span>
-				{/each}
-			</div>
-		</div>
+			</ul>
 
-		<div class="lists">
-			{#each lists as l (l.title)}
-				{@const max = Math.max(1, ...l.rows.map((r: Row) => r.count))}
-				<div class="card">
-					<h3 class="card-title">{l.title}</h3>
-					<p class="card-text hint">{l.hint}</p>
-					{#if l.rows.length}
-						<ol class="rows">
-							{#each l.rows as r (r.label)}
-								<li>
-									<span class="row-bar" style="width: {(r.count / max) * 100}%"></span>
-									<span class="row-label" title={r.label}>{r.label}</span>
-									<span class="row-count">{fmt(r.count)}</span>
-								</li>
-							{/each}
-						</ol>
-					{:else}
-						<p class="card-text empty">Nothing yet for this period.</p>
-					{/if}
+			<div class="card">
+				<div class="card-head">
+					<h3 class="card-title">Visitors per day</h3>
+					<p class="card-text readout" aria-live="polite">
+						{#if shown}
+							<b>{dayName(shown.date)}</b> · {fmt(shown.visitors)} visitors · {fmt(shown.pageviews)} page views
+						{:else}
+							Click a day to see just that day
+						{/if}
+					</p>
+				</div>
+				<div class="chart" role="group" aria-label="Visitors per day" onmouseleave={() => (hover = null)}>
+					{#each chart as d, i (d.date)}
+						<button
+							type="button"
+							class="col"
+							class:active={hover === i}
+							class:picked={day === d.date}
+							aria-pressed={day === d.date}
+							aria-label="{dayName(d.date)}: {d.visitors} visitors, {d.pageviews} page views"
+							onmouseenter={() => (hover = i)}
+							onfocus={() => (hover = i)}
+							onblur={() => (hover = null)}
+							onclick={() => (day = day === d.date ? null : d.date)}
+						>
+							<span class="bar" style="height: {(d.visitors / peak) * 100}%"></span>
+						</button>
+					{/each}
+				</div>
+				<div class="axis" aria-hidden="true">
+					{#each chart as d, i (d.date)}
+						<span>{i % labelEvery === 0 ? shortDay(d.date) : ''}</span>
+					{/each}
+				</div>
+			</div>
+
+			{#each groups as g (g.title)}
+				<div class="group">
+					<h3 class="group-title">{g.title}</h3>
+					<div class="lists">
+						{#each g.cards as c (c.id)}
+							{@const total = c.rows.reduce((n, r) => n + r.count, 0)}
+							{@const max = Math.max(1, ...c.rows.map((r) => r.count))}
+							{@const open = expanded[c.id]}
+							<article class="card list" class:empty={!c.rows.length}>
+								<header class="list-head">
+									<h4 class="card-title">{c.title}</h4>
+									{#if total}<span class="total">{fmt(total)}</span>{/if}
+								</header>
+								<p class="card-text hint">{c.hint}</p>
+								{#if c.rows.length}
+									<ol class="rows">
+										{#each open ? c.rows : c.rows.slice(0, SHOW) as r, i (r.label)}
+											<li>
+												<span class="rank" aria-hidden="true">{i + 1}</span>
+												<span class="row-main">
+													<span class="row-line">
+														<span class="row-label" title={r.label}>{r.label}</span>
+														<span class="row-count">{fmt(r.count)}</span>
+														<span class="row-share">{percent(r.count, total)}</span>
+													</span>
+													<span class="row-track"><span class="row-bar" style="width: {(r.count / max) * 100}%"></span></span>
+												</span>
+											</li>
+										{/each}
+									</ol>
+									{#if c.rows.length > SHOW}
+										<button
+											type="button"
+											class="more"
+											aria-expanded={!!open}
+											onclick={() => (expanded = { ...expanded, [c.id]: !open })}
+										>
+											{open ? 'Show fewer' : `Show all ${c.rows.length}`}
+											<svg viewBox="0 0 24 24" aria-hidden="true"><path d={open ? 'm6 15 6-6 6 6' : 'm6 9 6 6 6-6'} /></svg>
+										</button>
+									{/if}
+								{:else}
+									<p class="card-text empty-text">{c.empty}</p>
+								{/if}
+							</article>
+						{/each}
+					</div>
 				</div>
 			{/each}
-		</div>
-
 		</div>
 
 		<p class="card-text footnote">
@@ -252,7 +386,9 @@
 		height: 20px;
 	}
 
-	.open-cms path {
+	.open-cms path,
+	.clear path,
+	.more path {
 		fill: none;
 		stroke: currentColor;
 		stroke-width: 2;
@@ -281,17 +417,17 @@
 	}
 
 	.card h3,
+	.card h4,
 	.card p {
 		margin: 0;
 	}
-
 
 	.footnote a {
 		color: var(--red-text);
 		text-decoration: underline;
 	}
 
-	/* Period: chips like the site's filter pills, then a month picker for the saved history. */
+	/* Period: chips like the site's filter pills, then a month picker. */
 	.periods {
 		display: flex;
 		flex-wrap: wrap;
@@ -303,13 +439,14 @@
 		padding: 6px 16px;
 		border: 1px solid var(--red);
 		border-radius: 999px;
+		background: transparent;
 		color: var(--red-text);
 		font: 500 15px var(--font-heading);
+		cursor: pointer;
 	}
 
-	.chip {
-		background: transparent;
-		cursor: pointer;
+	.chip:hover {
+		background: var(--blush);
 	}
 
 	.chip[aria-pressed='true'] {
@@ -332,8 +469,41 @@
 	}
 
 	.range {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 4px 12px;
+		min-height: 28px;
 		margin-block: -8px 0; /* keep the page's centring (margin-inline: auto) */
-		color: var(--muted);
+	}
+
+	.range b {
+		color: var(--ink);
+	}
+
+	.clear,
+	.more {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: var(--red-text);
+		font: 500 15px var(--font-heading);
+		cursor: pointer;
+	}
+
+	.clear svg,
+	.more svg {
+		width: 16px;
+		height: 16px;
+	}
+
+	.clear:hover,
+	.more:hover {
+		text-decoration: underline;
+		text-underline-offset: 4px;
 	}
 
 	.results {
@@ -352,7 +522,7 @@
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
 		gap: 16px;
-		margin-block: 0; /* keep the page's centring (margin-inline: auto) */
+		margin-block: 0;
 		padding: 0;
 		list-style: none;
 	}
@@ -415,7 +585,7 @@
 		padding: 0;
 		border: 0;
 		background: none;
-		cursor: default;
+		cursor: pointer;
 	}
 
 	.col:focus-visible {
@@ -431,13 +601,14 @@
 		opacity: 0.85;
 	}
 
-	.col.active .bar {
+	.col.active .bar,
+	.col.picked .bar {
 		opacity: 1;
 		box-shadow: 0 0 0 2px var(--blush), 0 0 0 3px var(--red);
 	}
 
-	.chart:has(.active) .col:not(.active) .bar {
-		opacity: 0.45;
+	.chart:has(.active, .picked) .col:not(.active, .picked) .bar {
+		opacity: 0.4;
 	}
 
 	.axis {
@@ -454,44 +625,110 @@
 		white-space: nowrap;
 	}
 
+	/* Cards in three groups: Music, Audience, Contact & shop. */
+	.group {
+		display: grid;
+		gap: 12px;
+		min-width: 0;
+	}
+
+	.group-title {
+		margin: 8px 0 0;
+		font: 600 20px/28px var(--font-heading);
+	}
+
 	.lists {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
 		gap: 16px;
 	}
 
-	.hint {
+	.list {
+		gap: 4px;
+		border: 1px solid transparent;
+	}
+
+	/* Nothing yet: a quiet outline instead of a filled card. */
+	.list.empty {
+		border: 1px dashed var(--line-strong);
+		background: transparent;
+	}
+
+	.list-head {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 12px;
+	}
+
+	.list-head h4 {
+		font-size: 18px;
+		line-height: 26px;
+	}
+
+	.total {
+		font: 600 18px var(--font-heading);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.hint,
+	.empty-text {
 		font-size: 14px;
+		line-height: 20px;
 		color: var(--muted);
+	}
+
+	.card .empty-text {
+		margin-top: 8px;
 	}
 
 	.rows {
 		display: grid;
-		gap: 4px;
-		margin: 4px 0 0;
+		gap: 12px;
+		margin: 12px 0 0;
 		padding: 0;
 		list-style: none;
 	}
 
-	/* Each row: a soft bar behind the label, sized to the count. */
+	/* Each row: rank, then label · count · share, with a thin bar underneath sized to the count. */
 	.rows li {
-		position: relative;
 		display: flex;
+		align-items: flex-start;
 		gap: 12px;
-		align-items: center;
-		padding: 6px 10px;
-		font-size: 15px;
 	}
 
-	.row-bar {
-		position: absolute;
-		inset: 0 auto 0 0;
-		border-radius: 4px;
+	.rank {
+		flex: none;
+		width: 22px;
+		height: 22px;
+		border-radius: 50%;
 		background: var(--blush-strong);
+		color: var(--red-text);
+		font: 600 12px/22px var(--font-heading);
+		text-align: center;
+	}
+
+	.rows li:first-child .rank {
+		background: var(--red);
+		color: var(--on-accent);
+	}
+
+	.row-main {
+		flex: 1;
+		display: grid;
+		gap: 6px;
+		min-width: 0;
+	}
+
+	.row-line {
+		display: flex;
+		align-items: baseline;
+		gap: 8px;
+		font-size: 15px;
+		line-height: 22px;
 	}
 
 	.row-label {
-		position: relative;
 		flex: 1;
 		min-width: 0;
 		overflow: hidden;
@@ -500,13 +737,34 @@
 	}
 
 	.row-count {
-		position: relative;
 		font-weight: 600;
 		font-variant-numeric: tabular-nums;
 	}
 
-	.empty {
+	.row-share {
+		min-width: 3.2em;
 		color: var(--muted);
+		font-size: 13px;
+		font-variant-numeric: tabular-nums;
+		text-align: right;
+	}
+
+	.row-track {
+		height: 4px;
+		border-radius: 2px;
+		background: var(--blush-strong);
+	}
+
+	.row-bar {
+		display: block;
+		height: 100%;
+		border-radius: 2px;
+		background: var(--red);
+	}
+
+	.more {
+		justify-self: start;
+		margin-top: 8px;
 		font-size: 14px;
 	}
 
@@ -526,6 +784,12 @@
 
 		.chart {
 			height: 140px;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.results {
+			transition: none;
 		}
 	}
 </style>

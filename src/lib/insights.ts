@@ -32,7 +32,7 @@ export type Summary = {
 	details: Record<string, Row[]>;
 };
 
-const sorted = (m: Map<string, number> | undefined, n = 10): Row[] =>
+const sorted = (m: Map<string, number> | undefined, n = 50): Row[] =>
 	[...(m ?? [])]
 		.map(([label, count]) => ({ label, count }))
 		.sort((a, b) => b.count - a.count)
