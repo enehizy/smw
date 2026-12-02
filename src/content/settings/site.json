@@ -1,47 +1,47 @@
 {
-	"name": "Slesh Music Worldwide",
-	"logo": "/images/logo.webp",
-	"copyright": "All Rights Reserved",
-	"contactDetails": {
-		"phones": [
-			"+27 81 544 5846",
-			"+234 816 538 4609"
-		],
-		"address": "Lorem ipsum dolor sit amet consectetur."
-	},
-	"socials": [
-		{
-			"platform": "instagram",
-			"url": "https://www.instagram.com/sleshmusicworldwide"
-		},
-		{
-			"platform": "youtube",
-			"url": "https://youtube.com/@big_slesh1"
-		},
-		{
-			"platform": "x",
-			"url": "https://x.com"
-		},
-		{
-			"platform": "facebook",
-			"url": "https://facebook.com"
-		}
-	],
-	"menu": {
-		"home": "Home",
-		"about": "About Us",
-		"artists": "Artists",
-		"news": "News & Updates",
-		"contact": "Contact",
-		"shop": "Shop",
-		"shopBadge": "Coming soon",
-		"title": "Menu"
-	},
-	"advanced": {
-		"allPlatformsLabel": "All platforms",
-		"noVideosText": "New videos are on the way."
-	},
-	"analytics": {
-		"umamiWebsiteId": ""
-	}
+  "name": "Slesh Music Worldwide",
+  "logo": "/images/logo.webp",
+  "copyright": "All Rights Reserved",
+  "contactDetails": {
+    "phones": [
+      "+27 81 544 5846",
+      "+234 816 538 4609"
+    ],
+    "address": "Lorem ipsum dolor sit amet consectetur."
+  },
+  "socials": [
+    {
+      "platform": "instagram",
+      "url": "https://www.instagram.com/sleshmusicworldwide"
+    },
+    {
+      "platform": "youtube",
+      "url": "https://youtube.com/@big_slesh1"
+    },
+    {
+      "platform": "x",
+      "url": "https://x.com"
+    },
+    {
+      "platform": "facebook",
+      "url": "https://facebook.com"
+    }
+  ],
+  "menu": {
+    "home": "Home",
+    "about": "About Us",
+    "artists": "Artists",
+    "news": "News & Updates",
+    "contact": "Contact",
+    "shop": "Shop",
+    "shopBadge": "Coming soon",
+    "title": "Menu"
+  },
+  "analytics": {
+    "umamiWebsiteId": "1db30d91-f303-4845-b985-6e2a52846bc0"
+  },
+  "advanced": {
+    "allPlatformsLabel": "All platforms",
+    "noVideosText": "New videos are on the way."
+  }
 }
