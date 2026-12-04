@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { adminPath } from '#lib/admin-host.ts';
+	import { page } from '$app/state';
 	import { onMount } from 'svelte';
 	import { enhance } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
@@ -134,7 +136,7 @@
 							<p class="muted">Signs in with {@render ways(m)} · last active {when(m.lastUsedAt)}</p>
 						</div>
 						{#if m.id === data.me.id}
-							{#if !data.demo}<a class="small" href="/admin/logout">Sign out</a>{/if}
+							{#if !data.demo}<a class="small" href={adminPath('/admin/logout', page.url.hostname)}>Sign out</a>{/if}
 						{:else if isOwner && m.role !== 'owner'}
 							<div class="row-actions">
 								<button

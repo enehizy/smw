@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { siteOrigin } from '#lib/admin-host.ts';
+	import { page } from '$app/state';
 	import { countOf, pairsOf, seriesOf, type Day, type Row } from '#lib/insights.ts';
 	import { change, dayName, fmt, percent } from './format.ts';
 
@@ -108,7 +110,7 @@
 								</ul>
 							{/if}
 							{#if r.key!.startsWith('page:')}
-								<a class="link" href={r.key!.slice(5)} target="_blank" rel="noopener noreferrer">Open this page ↗</a>
+								<a class="link" href={siteOrigin(page.url) + r.key!.slice(5)} target="_blank" rel="noopener noreferrer">Open this page ↗</a>
 							{/if}
 						</div>
 					{/if}

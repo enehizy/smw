@@ -1,4 +1,5 @@
 import { fail } from '@sveltejs/kit';
+import { adminPath } from '#lib/admin-host.ts';
 import { getMember } from '#lib/server/admin-session.ts';
 import { cancelInvite, createInvite, memberById, members, openInvites, removeEmail, removeMember, revokePasskeys } from '#lib/server/admin-team.ts';
 import { emailSignInAvailable } from '#lib/server/email-login.ts';
@@ -82,7 +83,7 @@ export const actions: Actions = {
 		const role = data.get('role') === 'owner' ? 'owner' : 'editor';
 		if (!name) return fail(400, { error: 'Enter the name of the person you’re inviting.' });
 		const invite = await createInvite(name, me.id, role);
-		return { invited: { name, role, rekey: false, link: `${url.origin}/admin/join/${invite.token}` } };
+		return { invited: { name, role, rekey: false, link: `${url.origin}${adminPath(`/admin/join/${invite.token}`, url.hostname)}` } };
 	},
 	/** A one-time link for an editor to sign in again (email or passkey), e.g. after theirs were revoked. */
 	rekey: async ({ request, cookies, url }) => {
@@ -91,7 +92,7 @@ export const actions: Actions = {
 		const member = await memberById(String((await request.formData()).get('id') ?? ''));
 		if (!member || member.role !== 'editor') return fail(400, { error: 'That person isn’t an editor on the team.' });
 		const invite = await createInvite(member.name, me.id, 'editor', member.id);
-		return { invited: { name: member.name, role: 'editor', rekey: true, link: `${url.origin}/admin/join/${invite.token}` } };
+		return { invited: { name: member.name, role: 'editor', rekey: true, link: `${url.origin}${adminPath(`/admin/join/${invite.token}`, url.hostname)}` } };
 	},
 	revoke: async ({ request, cookies }) => {
 		if (!(await owner(cookies))) return fail(403, { error: 'Only owners can revoke passkeys.' });

@@ -1,4 +1,5 @@
 import { redirect } from '@sveltejs/kit';
+import { adminPath, onAdminHost } from '#lib/admin-host.ts';
 import { getMember } from '#lib/server/admin-session.ts';
 import { site } from '#lib/content.ts';
 import type { RequestHandler } from './$types';
@@ -226,10 +227,13 @@ const page = `<!doctype html>
 	</body>
 </html>`;
 
-export const GET: RequestHandler = async ({ cookies }) => {
-	if (!(await getMember(cookies))) redirect(303, '/admin/login');
+// On admin.<website> the dashboard and sign-out links use its short addresses.
+const shortLinks = (html: string) => html.replace('href="/admin/insights"', 'href="/insights"').replace("'/admin/logout'", "'/logout'");
 
-	return new Response(page, {
+export const GET: RequestHandler = async ({ cookies, url }) => {
+	if (!(await getMember(cookies))) redirect(303, adminPath('/admin/login', url.hostname));
+
+	return new Response(onAdminHost(url.hostname) ? shortLinks(page) : page, {
 		headers: {
 			'Content-Type': 'text/html; charset=utf-8',
 			'Cache-Control': 'no-store',

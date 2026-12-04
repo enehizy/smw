@@ -8,14 +8,16 @@ import {
 } from '@simplewebauthn/server';
 import { isoBase64URL } from '@simplewebauthn/server/helpers';
 import type { Passkey } from './admin-team.ts';
+import { passkeyDomain } from '#lib/admin-host.ts';
 
-// Passkey (WebAuthn) ceremonies via @simplewebauthn/server. The site's own host name is the
-// "relying party", so a passkey only ever works on this site (not on look-alike domains).
+// Passkey (WebAuthn) ceremonies via @simplewebauthn/server. The site's own domain is the
+// "relying party", so a passkey only ever works on this site (not on look-alike domains). On
+// admin.<website> it is still the main domain, so one passkey works on both addresses.
 
 const RP_NAME = 'SMW Content Manager';
 
-/** The passkey "relying party" for this request: the site's host and origin. */
-export const relyingParty = (url: URL) => ({ rpID: url.hostname, origin: url.origin });
+/** The passkey "relying party" for this request: the site's domain and this page's origin. */
+export const relyingParty = (url: URL) => ({ rpID: passkeyDomain(url.hostname), origin: url.origin });
 
 export function registrationOptions(url: URL, user: { id: string; name: string }, existing: Passkey[] = []) {
 	return generateRegistrationOptions({

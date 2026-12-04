@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { adminPath } from '#lib/admin-host.ts';
 	import { onMount } from 'svelte';
 	import AdminPanel from '#lib/components/AdminPanel.svelte';
 	import EmailSignIn from '#lib/components/EmailSignIn.svelte';
@@ -32,7 +33,7 @@
 		busy = true;
 		try {
 			await createPasskey({ mode: 'setup', name, code });
-			location.href = '/admin/team';
+			location.href = adminPath('/admin/team', location.hostname);
 		} catch (err) {
 			error = (err as Error).message;
 			busy = false;

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { adminPath } from '#lib/admin-host.ts';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import AdminPanel from '#lib/components/AdminPanel.svelte';
@@ -25,7 +26,7 @@
 		error = '';
 		try {
 			await signInWithPasskey();
-			location.href = '/admin'; // full load: opens the dashboard
+			location.href = adminPath('/admin', location.hostname); // full load: opens the dashboard
 		} catch (e) {
 			error = (e as Error).message;
 			busy = false;
@@ -45,7 +46,7 @@
 		<AdminPanel icon="shield" title="Sign-in isn’t switched on yet" intro="Please ask your developer to set it up." />
 	{:else if !data.hasTeam}
 		<AdminPanel icon="shield" title="Welcome" intro="No one has been set up yet. If you’re the site owner, start here with the setup code from your developer.">
-			<a class="btn block" href="/admin/setup">Set up my access</a>
+			<a class="btn block" href={adminPath('/admin/setup', page.url.hostname)}>Set up my access</a>
 		</AdminPanel>
 	{:else}
 		<AdminPanel
