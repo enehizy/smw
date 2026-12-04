@@ -34,6 +34,6 @@ export const POST: RequestHandler = async ({ request, cookies, url, getClientAdd
 	}
 
 	await touchPasskey(found.passkey.id, counter);
-	startSession(cookies, found.member.id);
+	startSession(cookies, found.member.id, found.passkey.id);
 	return json({ ok: true, name: found.member.name });
 };

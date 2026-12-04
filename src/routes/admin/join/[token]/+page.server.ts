@@ -5,5 +5,5 @@ export const prerender = false;
 
 export const load: PageServerLoad = async ({ params }) => {
 	const invite = await openInvite(params.token);
-	return { name: invite?.name ?? null };
+	return { name: invite?.name ?? null, role: invite?.role ?? 'editor', rekey: !!invite?.memberId };
 };

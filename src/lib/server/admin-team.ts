@@ -23,10 +23,12 @@ export type Passkey = {
 	lastUsedAt?: string;
 };
 
+export type Role = 'owner' | 'editor';
+
 export type Member = {
 	id: string;
 	name: string;
-	role: 'owner' | 'editor';
+	role: Role;
 	createdAt: string;
 	passkeys: Passkey[];
 };
@@ -35,6 +37,10 @@ export type Invite = {
 	/** Random token in the invite link. */
 	token: string;
 	name: string;
+	/** The role they join with. Older invites have none: editor. */
+	role?: Role;
+	/** Set when the link gives an existing member a new passkey instead of adding someone. */
+	memberId?: string;
 	createdBy: string;
 	expiresAt: string;
 	usedAt?: string;
@@ -156,6 +162,20 @@ export function touchPasskey(credentialId: string, counter: number) {
 	});
 }
 
+/**
+ * Revokes passkeys of an editor (one by ID, or all when passkeyId is omitted). Owners' passkeys
+ * can't be revoked by someone else. Returns how many were revoked.
+ */
+export function revokePasskeys(memberId: string, passkeyId?: string) {
+	return update((team) => {
+		const member = team.members.find((m) => m.id === memberId);
+		if (!member || member.role !== 'editor') return 0;
+		const before = member.passkeys.length;
+		member.passkeys = passkeyId ? member.passkeys.filter((p) => p.id !== passkeyId) : [];
+		return before - member.passkeys.length;
+	});
+}
+
 export function removeMember(id: string) {
 	return update((team) => {
 		const before = team.members.length;
@@ -165,11 +185,13 @@ export function removeMember(id: string) {
 	});
 }
 
-export function createInvite(name: string, createdBy: string) {
+export function createInvite(name: string, createdBy: string, role: Role = 'editor', memberId?: string) {
 	return update((team) => {
 		const invite: Invite = {
 			token: randomBytes(24).toString('base64url'),
 			name,
+			role,
+			...(memberId ? { memberId } : {}),
 			createdBy,
 			expiresAt: new Date(Date.now() + INVITE_HOURS * 3600_000).toISOString()
 		};
@@ -194,12 +216,29 @@ export function cancelInvite(token: string) {
 	});
 }
 
-/** Marks an invite used, once. Returns false if it was already used or has expired. */
-export function useInvite(token: string) {
+/**
+ * Uses an invite, once: adds the new member with the invite's role, or for a new-passkey link
+ * adds the passkey to the existing member. Returns the member's ID, or null if the invite was
+ * already used, has expired, or its member has since been removed. One save, so it can't half-happen.
+ */
+export function useInvite(token: string, newMemberId: string, passkey: Passkey) {
 	return update((team) => {
 		const invite = team.invites.find((i) => i.token === token);
-		if (!invite || invite.usedAt || Date.parse(invite.expiresAt) <= Date.now()) return false;
+		if (!invite || invite.usedAt || Date.parse(invite.expiresAt) <= Date.now()) return null;
+		if (invite.memberId) {
+			const member = team.members.find((m) => m.id === invite.memberId);
+			if (!member) return null;
+			member.passkeys.push(passkey);
+		} else {
+			team.members.push({
+				id: newMemberId,
+				name: invite.name,
+				role: invite.role ?? 'editor',
+				createdAt: new Date().toISOString(),
+				passkeys: [passkey]
+			});
+		}
 		invite.usedAt = new Date().toISOString();
-		return true;
+		return invite.memberId ?? newMemberId;
 	});
 }

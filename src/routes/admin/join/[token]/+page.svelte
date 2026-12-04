@@ -47,7 +47,11 @@
 		<AdminPanel
 			icon="user-plus"
 			title="Welcome, {data.name}"
-			intro="You’ve been invited to edit the Slesh Music Worldwide website. Create a passkey on this device to get started."
+			intro={data.rekey
+				? 'Here’s your link for a new passkey. Create one on this device to sign in again.'
+				: data.role === 'owner'
+					? 'You’ve been invited as an owner of the Slesh Music Worldwide website. You’ll have full access to the content manager (CMS) and can manage the team. Create a passkey on this device to get started.'
+					: 'You’ve been invited as an editor of the Slesh Music Worldwide website, with full access to the content manager (CMS) to edit its pages, text, images and links. Create a passkey on this device to get started.'}
 		>
 			<button class="btn block" type="button" onclick={join} disabled={busy || !supported}>
 				{busy ? 'Waiting for your passkey…' : 'Create passkey'}
