@@ -57,6 +57,7 @@
 		return withDemo(`/admin/insights${q.size ? `?${q}` : ''}`);
 	}
 	const onTeam = $derived(page.url.pathname.startsWith('/admin/team'));
+	const onActivity = $derived(page.url.pathname.startsWith('/admin/activity'));
 	const words = site.name.split(/\s+/);
 </script>
 
@@ -114,6 +115,9 @@
 			<p class="nav-label">Manage</p>
 			<a class="nav-item" href={withDemo('/admin/team')} aria-current={onTeam ? 'page' : undefined}>
 				{@render icon(ICONS.team)}<span>Team</span>
+			</a>
+			<a class="nav-item" href={withDemo('/admin/activity')} aria-current={onActivity ? 'page' : undefined}>
+				{@render icon(ICONS.history)}<span>Activity</span>
 			</a>
 			<a class="nav-item" href="/admin/cms" data-sveltekit-reload>{@render icon(ICONS.edit)}<span>Content manager</span></a>
 			<a class="nav-item" href="/" target="_blank" rel="noopener noreferrer">
