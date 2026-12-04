@@ -1,6 +1,7 @@
 import { fail } from '@sveltejs/kit';
 import { getMember } from '#lib/server/admin-session.ts';
-import { cancelInvite, createInvite, memberById, members, openInvites, removeMember, revokePasskeys } from '#lib/server/admin-team.ts';
+import { cancelInvite, createInvite, memberById, members, openInvites, removeEmail, removeMember, revokePasskeys } from '#lib/server/admin-team.ts';
+import { emailSignInAvailable } from '#lib/server/email-login.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const prerender = false;
@@ -13,11 +14,12 @@ export const load: PageServerLoad = async ({ parent }) => {
 	if (demo) {
 		return {
 			members: [
-				{ id: 'demo', name: 'Demo', role: 'owner' as const, devices: 2, lastUsedAt: ago(0.2), passkeys: [] },
+				{ id: 'demo', name: 'Demo', role: 'owner' as const, email: 'demo@example.com' as string | null, devices: 2, lastUsedAt: ago(0.2), passkeys: [] },
 				{
 					id: 'kemi',
 					name: 'Kemi',
 					role: 'editor' as const,
+					email: 'kemi@example.com',
 					devices: 1,
 					lastUsedAt: ago(26),
 					passkeys: [{ id: 'k1', createdAt: ago(24 * 30), lastUsedAt: ago(26) }]
@@ -26,6 +28,7 @@ export const load: PageServerLoad = async ({ parent }) => {
 					id: 'tunde',
 					name: 'Tunde',
 					role: 'editor' as const,
+					email: null,
 					devices: 3,
 					lastUsedAt: ago(24 * 9),
 					passkeys: [
@@ -35,6 +38,7 @@ export const load: PageServerLoad = async ({ parent }) => {
 					]
 				}
 			],
+			emailAvailable: true,
 			invites: [
 				{ token: 'demo', name: 'Ada', role: 'editor' as const, rekey: false, expiresAt: new Date(Date.now() + 17 * 3600_000).toISOString() }
 			]
@@ -45,11 +49,14 @@ export const load: PageServerLoad = async ({ parent }) => {
 			id: m.id,
 			name: m.name,
 			role: m.role,
+			email: m.email ?? null,
 			devices: m.passkeys.length,
-			lastUsedAt: m.passkeys.map((p) => p.lastUsedAt ?? p.createdAt).sort().at(-1) ?? m.createdAt,
+			lastUsedAt:
+				[...m.passkeys.map((p) => p.lastUsedAt ?? p.createdAt), m.emailLastUsedAt ?? ''].sort().at(-1) || m.createdAt,
 			// Only IDs and dates: enough for owners to tell an editor's passkeys apart and revoke one.
 			passkeys: m.passkeys.map((p) => ({ id: p.id, createdAt: p.createdAt, lastUsedAt: p.lastUsedAt }))
 		})),
+		emailAvailable: emailSignInAvailable(),
 		invites: (await openInvites()).map((i) => ({
 			token: i.token,
 			name: i.name,
@@ -77,10 +84,10 @@ export const actions: Actions = {
 		const invite = await createInvite(name, me.id, role);
 		return { invited: { name, role, rekey: false, link: `${url.origin}/admin/join/${invite.token}` } };
 	},
-	/** A one-time link for an editor to make a new passkey, e.g. after theirs were revoked. */
+	/** A one-time link for an editor to sign in again (email or passkey), e.g. after theirs were revoked. */
 	rekey: async ({ request, cookies, url }) => {
 		const me = await owner(cookies);
-		if (!me) return fail(403, { error: 'Only owners can send passkey links.' });
+		if (!me) return fail(403, { error: 'Only owners can send sign-in links.' });
 		const member = await memberById(String((await request.formData()).get('id') ?? ''));
 		if (!member || member.role !== 'editor') return fail(400, { error: 'That person isn’t an editor on the team.' });
 		const invite = await createInvite(member.name, me.id, 'editor', member.id);
@@ -95,6 +102,18 @@ export const actions: Actions = {
 		return {
 			done: `${revoked === 1 ? 'Passkey' : `${revoked} passkeys`} revoked. Any device signed in with ${revoked === 1 ? 'it' : 'them'} is signed out.`
 		};
+	},
+	/** Turns off email sign-in: your own (if you have a passkey), or an editor's (owners). */
+	removeEmail: async ({ request, cookies }) => {
+		const me = await getMember(cookies);
+		if (!me) return fail(401, { error: 'Not signed in.' });
+		const id = String((await request.formData()).get('id') ?? '');
+		if (!(await removeEmail(id, me))) {
+			return fail(400, {
+				error: id === me.id ? 'Add a passkey first, so you can still sign in.' : 'Only owners can turn off an editor’s email sign-in.'
+			});
+		}
+		return { done: 'Email sign-in turned off. Any device signed in by email is signed out.' };
 	},
 	cancel: async ({ request, cookies }) => {
 		if (!(await owner(cookies))) return fail(403, { error: 'Only owners can cancel invites.' });

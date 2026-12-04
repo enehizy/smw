@@ -1,7 +1,21 @@
 // Browser side of passkey sign-in and setup for /admin (pairs with src/routes/admin/passkey/*).
-import { browserSupportsWebAuthn, startAuthentication, startRegistration } from '@simplewebauthn/browser';
+import {
+	browserSupportsWebAuthn,
+	platformAuthenticatorIsAvailable,
+	startAuthentication,
+	startRegistration
+} from '@simplewebauthn/browser';
 
 export const passkeysSupported = () => browserSupportsWebAuthn();
+
+/** This device itself can hold a passkey (Touch ID, Windows Hello, a phone's face or fingerprint). */
+export async function deviceHoldsPasskeys() {
+	try {
+		return browserSupportsWebAuthn() && (await platformAuthenticatorIsAvailable());
+	} catch {
+		return false;
+	}
+}
 
 async function post(path: string, body?: unknown) {
 	const res = await fetch(path, {

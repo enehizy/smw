@@ -6,6 +6,13 @@ import { UPSTASH_REDIS_REST_TOKEN, UPSTASH_REDIS_REST_URL } from '$app/env/priva
 
 export const redisConfigured = () => !!UPSTASH_REDIS_REST_URL && !!UPSTASH_REDIS_REST_TOKEN;
 
+/**
+ * Admin sign-in data (team, email checks, attempt counters) goes to Redis only on the live site.
+ * Local development never touches it, even with the Upstash settings in .env, so trying things on
+ * localhost can't change the real team: it uses .data/ and memory instead.
+ */
+export const useLiveRedis = () => redisConfigured() && !import.meta.env.DEV;
+
 /** Runs one Redis command, e.g. redis(['GET', 'key']). */
 export async function redis<T = unknown>(command: (string | number)[]): Promise<T> {
 	const res = await fetch((UPSTASH_REDIS_REST_URL ?? '').replace(/\/$/, ''), {

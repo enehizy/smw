@@ -1,9 +1,9 @@
 import { randomBytes } from 'node:crypto';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
-import { redis, redisConfigured } from './redis.ts';
+import { redis, useLiveRedis } from './redis.ts';
 
-// The admin team: who may sign in to /admin and their passkeys. Only *public* keys are stored
+// The admin team: who may sign in to /admin, their sign-in emails and their passkeys. Only *public* keys are stored
 // (a passkey's private key never leaves the person's device), so this list holds no secrets.
 //
 // Storage: Upstash Redis (one JSON value under KEY) when UPSTASH_REDIS_REST_URL/TOKEN are set,
@@ -31,6 +31,9 @@ export type Member = {
 	role: Role;
 	createdAt: string;
 	passkeys: Passkey[];
+	/** Verified address for email sign-in, the default way in (a one-time link or code). */
+	email?: string;
+	emailLastUsedAt?: string;
 };
 
 export type Invite = {
@@ -52,7 +55,7 @@ const FILE = '.data/admin-team.json';
 const KEY = 'admin-team';
 const INVITE_HOURS = 24;
 
-const useRedis = () => redisConfigured() && !import.meta.env.DEV;
+const useRedis = useLiveRedis;
 
 /**
  * Missing data is an empty team. Unreadable data is an error, never an empty team: an empty
@@ -138,12 +141,6 @@ export async function findPasskey(credentialId: string) {
 	return null;
 }
 
-export function addMember(member: Member) {
-	return update((team) => {
-		team.members.push(member);
-	});
-}
-
 export function addPasskey(memberId: string, passkey: Passkey) {
 	return update((team) => {
 		team.members.find((m) => m.id === memberId)?.passkeys.push(passkey);
@@ -216,29 +213,98 @@ export function cancelInvite(token: string) {
 	});
 }
 
+/** A way to sign in: a verified email address, or a passkey. */
+export type Credential = { passkey: Passkey } | { email: string };
+
+/** The address as stored and compared: trimmed, lower case. */
+export const normalEmail = (email: string) => email.trim().toLowerCase();
+
+export async function memberByEmail(email: string) {
+	const wanted = normalEmail(email);
+	return (await load()).members.find((m) => m.email === wanted) ?? null;
+}
+
+/** Someone other than memberId already signs in with this address. */
+const emailTaken = (team: Team, email: string, memberId?: string) =>
+	team.members.some((m) => m.email === email && m.id !== memberId);
+
+function addCredential(team: Team, member: Member, credential: Credential) {
+	if ('passkey' in credential) {
+		member.passkeys.push(credential.passkey);
+		return true;
+	}
+	const email = normalEmail(credential.email);
+	if (emailTaken(team, email, member.id)) return false;
+	member.email = email;
+	member.emailLastUsedAt = new Date().toISOString();
+	return true;
+}
+
+/** Adds the first owner, unless someone set up the team first. Returns false if they did. */
+export function addFirstOwner(id: string, name: string, credential: Credential) {
+	return update((team) => {
+		if (team.members.length) return false;
+		const member: Member = { id, name, role: 'owner', createdAt: new Date().toISOString(), passkeys: [] };
+		team.members.push(member);
+		return addCredential(team, member, credential);
+	});
+}
+
+/** Sets (or changes) a member's sign-in email. Returns false if another member already uses it. */
+export function setEmail(memberId: string, email: string) {
+	return update((team) => {
+		const member = team.members.find((m) => m.id === memberId);
+		return member ? addCredential(team, member, { email }) : false;
+	});
+}
+
+export function touchEmail(memberId: string) {
+	return update((team) => {
+		const member = team.members.find((m) => m.id === memberId);
+		if (member) member.emailLastUsedAt = new Date().toISOString();
+	});
+}
+
 /**
- * Uses an invite, once: adds the new member with the invite's role, or for a new-passkey link
- * adds the passkey to the existing member. Returns the member's ID, or null if the invite was
- * already used, has expired, or its member has since been removed. One save, so it can't half-happen.
+ * Turns off email sign-in, which signs out every device signed in by email. Allowed for
+ * yourself when you still have a passkey (so you can't lock yourself out), and for owners
+ * on an editor. Returns whether it was turned off.
  */
-export function useInvite(token: string, newMemberId: string, passkey: Passkey) {
+export function removeEmail(memberId: string, by: Member) {
+	return update((team) => {
+		const member = team.members.find((m) => m.id === memberId);
+		if (!member?.email) return false;
+		const self = member.id === by.id;
+		if (self ? !member.passkeys.length : by.role !== 'owner' || member.role !== 'editor') return false;
+		delete member.email;
+		delete member.emailLastUsedAt;
+		return true;
+	});
+}
+
+/**
+ * Uses an invite, once: adds the new member with the invite's role, or for a sign-in link
+ * gives the existing member a new way in. Returns the member's ID, or null if the invite was
+ * already used, has expired, its member has since been removed, or the email is someone else's.
+ * One save, so it can't half-happen.
+ */
+export function useInvite(token: string, newMemberId: string, credential: Credential) {
 	return update((team) => {
 		const invite = team.invites.find((i) => i.token === token);
 		if (!invite || invite.usedAt || Date.parse(invite.expiresAt) <= Date.now()) return null;
-		if (invite.memberId) {
-			const member = team.members.find((m) => m.id === invite.memberId);
-			if (!member) return null;
-			member.passkeys.push(passkey);
-		} else {
-			team.members.push({
-				id: newMemberId,
-				name: invite.name,
-				role: invite.role ?? 'editor',
-				createdAt: new Date().toISOString(),
-				passkeys: [passkey]
-			});
-		}
+		let member = invite.memberId ? team.members.find((m) => m.id === invite.memberId) : undefined;
+		if (invite.memberId && !member) return null;
+		const isNew = !member;
+		member ??= {
+			id: newMemberId,
+			name: invite.name,
+			role: invite.role ?? 'editor',
+			createdAt: new Date().toISOString(),
+			passkeys: []
+		};
+		if (!addCredential(team, member, credential)) return null;
+		if (isNew) team.members.push(member);
 		invite.usedAt = new Date().toISOString();
-		return invite.memberId ?? newMemberId;
+		return member.id;
 	});
 }

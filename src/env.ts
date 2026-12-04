@@ -15,7 +15,8 @@ export const variables = defineEnvVars({
 	},
 	CONTACT_FROM_EMAIL: {
 		schema: optional,
-		description: 'Sender for contact-form e-mails. Defaults to Resend’s onboarding sender.'
+		description:
+			'Sender for contact-form and admin sign-in e-mails, on a domain verified in Resend. Admin email sign-in is off until it is set.'
 	},
 	RESEND_SEGMENT_ID: {
 		schema: optional,
