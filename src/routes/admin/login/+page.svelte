@@ -55,6 +55,7 @@
 			intro={data.email ? 'Enter your email and we’ll send you a link to sign in.' : 'Use the passkey on this device: your face, fingerprint or PIN.'}
 		>
 			{#if signedOut}<p class="status success" role="status">You’ve been signed out.</p>{/if}
+			<p class="newcomer"><b>New to the team?</b> You can’t sign up here. Ask an owner of the site to send you an invite link.</p>
 			{#if data.email}
 				<EmailSignIn mode="login" />
 				{#if holds}
@@ -72,7 +73,6 @@
 				{/if}
 			{/if}
 			{#if error}<p class="status error" role="alert">{error}</p>{/if}
-			<p class="newcomer"><b>New to the team?</b> You can’t sign up here. Ask an owner of the site to send you an invite link.</p>
 
 			{#snippet help()}
 				{#if data.email}
