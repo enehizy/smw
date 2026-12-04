@@ -1,9 +1,11 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { enhance } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
+	import EmailSignIn from '#lib/components/EmailSignIn.svelte';
 	import Modal from '#lib/components/Modal.svelte';
 	import { site } from '#lib/content.ts';
-	import { createPasskey } from '#lib/passkey-client.ts';
+	import { createPasskey, deviceHoldsPasskeys } from '#lib/passkey-client.ts';
 	import TopBar from '../TopBar.svelte';
 	import { ICONS } from '../menu.ts';
 	import type { PageProps } from './$types';
@@ -21,6 +23,11 @@
 	let inviteOpen = $state(false);
 	let keysOpen = $state<string | null>(null);
 	let confirmRevokeAll = $state<string | null>(null);
+	let changingEmail = $state(false);
+	/** "Add a passkey" shows only on devices that can hold one. */
+	let holds = $state(false);
+	onMount(async () => (holds = await deviceHoldsPasskeys()));
+	const mine = $derived(data.members.find((m) => m.id === data.me.id));
 
 	function openInvite() {
 		copied = false;
@@ -73,12 +80,16 @@
 	<svg viewBox="0 0 24 24" aria-hidden="true"><path {d} /></svg>
 {/snippet}
 
+{#snippet ways(m: { email: string | null; devices: number })}
+	{[m.email ? 'email' : '', m.devices ? `${m.devices} ${m.devices === 1 ? 'passkey' : 'passkeys'}` : ''].filter(Boolean).join(' + ') || 'no way to sign in'}
+{/snippet}
+
 {#snippet sub()}Everyone on the team, editors and owners, can edit the website in the content manager (CMS) and see its statistics.{/snippet}
 
 {#snippet controls()}
-	{#if !data.demo}
+	{#if !data.demo && holds}
 		<button type="button" class="action" onclick={addDevice} disabled={deviceBusy}>
-			{@render icon(ICONS.key)}{deviceBusy ? 'Waiting for your passkey…' : 'Add a passkey on this device'}
+			{@render icon(ICONS.key)}{deviceBusy ? 'Waiting for your passkey…' : 'Add a passkey'}
 		</button>
 	{/if}
 	{#if isOwner}
@@ -120,10 +131,7 @@
 								{m.name}{#if m.id === data.me.id}<span class="you">you</span>{/if}
 								<span class="badge" class:owner={m.role === 'owner'}>{m.role === 'owner' ? 'Owner' : 'Editor'}</span>
 							</p>
-							<p class="muted">
-								{m.devices}
-								{m.devices === 1 ? 'passkey' : 'passkeys'} · last active {when(m.lastUsedAt)}
-							</p>
+							<p class="muted">Signs in with {@render ways(m)} · last active {when(m.lastUsedAt)}</p>
 						</div>
 						{#if m.id === data.me.id}
 							{#if !data.demo}<a class="small" href="/admin/logout">Sign out</a>{/if}
@@ -136,7 +144,7 @@
 									onclick={() => {
 										keysOpen = keysOpen === m.id ? null : m.id;
 										confirmRevokeAll = null;
-									}}>Passkeys</button
+									}}>Sign-in</button
 								>
 								{#if confirmRemove === m.id}
 									<form
@@ -159,6 +167,15 @@
 							</div>
 							{#if keysOpen === m.id}
 								<div class="keys">
+									{#if m.email}
+										<div class="key-row">
+											<span><b>Email</b><span class="muted">{m.email}</span></span>
+											<form method="POST" action="?/removeEmail" use:enhance>
+												<input type="hidden" name="id" value={m.id} />
+												<button class="small" type="submit">Turn off</button>
+											</form>
+										</div>
+									{/if}
 									{#if m.passkeys.length}
 										<ul>
 											{#each m.passkeys as k, n (k.id)}
@@ -176,7 +193,7 @@
 											{/each}
 										</ul>
 									{:else}
-										<p class="muted">No passkeys: {m.name} can’t sign in until they make a new one.</p>
+										<p class="muted">No passkeys.{#if !m.email} {m.name} can’t sign in until they use a new sign-in link.{/if}</p>
 									{/if}
 									<div class="keys-foot">
 										<form method="POST" action="?/rekey" use:enhance={() => async ({ result, update }) => {
@@ -186,7 +203,7 @@
 											inviteOpen = true;
 										}}>
 											<input type="hidden" name="id" value={m.id} />
-											<button class="small" type="submit">Send a new passkey link</button>
+											<button class="small" type="submit">Send a sign-in link</button>
 										</form>
 										{#if m.passkeys.length > 1}
 											{#if confirmRevokeAll === m.id}
@@ -233,7 +250,7 @@
 								<div class="who">
 									<p class="name">
 										{i.name}
-										{#if i.rekey}<span class="badge">New passkey</span>
+										{#if i.rekey}<span class="badge">Sign-in link</span>
 										{:else}<span class="badge" class:owner={i.role === 'owner'}>{i.role === 'owner' ? 'Owner' : 'Editor'}</span>{/if}
 									</p>
 									<p class="muted">Expires in {hoursLeft(i.expiresAt)}h</p>
@@ -255,13 +272,39 @@
 				{/if}
 			</section>
 
+			{#if mine && !data.demo && data.emailAvailable}
+				<section class="panel" aria-labelledby="email-heading">
+					<header class="panel-head">
+						<div>
+							<h2 id="email-heading">Your sign-in email</h2>
+							<p class="muted">We send a one-time link here each time you sign in.</p>
+						</div>
+					</header>
+					{#if mine.email && !changingEmail}
+						<p class="my-email"><b>{mine.email}</b></p>
+						<div class="row-actions">
+							<button class="small" type="button" onclick={() => (changingEmail = true)}>Change</button>
+							{#if mine.devices}
+								<form method="POST" action="?/removeEmail" use:enhance>
+									<input type="hidden" name="id" value={mine.id} />
+									<button class="small" type="submit">Turn off</button>
+								</form>
+							{/if}
+						</div>
+					{:else}
+						<EmailSignIn mode="add" button={mine.email ? 'Send a link to the new address' : 'Send a link to confirm'} />
+						{#if mine.email}<button class="small" type="button" onclick={() => (changingEmail = false)}>Keep {mine.email}</button>{/if}
+					{/if}
+				</section>
+			{/if}
+
 			<section class="panel how" aria-labelledby="how-heading">
 				<h2 id="how-heading">How access works</h2>
 				<ol>
 					<li>An owner invites someone by name, as an editor or another owner, and sends them the link privately. Editors and owners both get full access to the content manager (CMS). Only owners can invite people, remove editors and revoke editors’ passkeys.</li>
-					<li>The link works once, for 24 hours. They open it and create a passkey (fingerprint, face or phone PIN). No password.</li>
-					<li>On a new phone or computer, sign in and choose “Add a passkey on this device”.</li>
-					<li>Revoking a passkey signs out the device that used it straight away. Removing someone stops all their passkeys.</li>
+					<li>The link works once, for 24 hours. They open it and choose how they’ll sign in: email (a one-time link each time, works on any device) or a passkey (face, fingerprint or PIN). No password.</li>
+					<li>Either method can be added later here: “Your sign-in email”, or “Add a passkey” on a device that can hold one.</li>
+					<li>Turning off someone’s email sign-in or revoking a passkey signs out the devices that used it straight away. Removing someone stops all their ways in.</li>
 				</ol>
 			</section>
 		</div>
@@ -269,13 +312,13 @@
 </main>
 
 <!-- Invite: a name, then the one-time link. -->
-<Modal bind:open={inviteOpen} label={form?.invited?.rekey ? 'New passkey link' : 'Invite member'} width={520}>
+<Modal bind:open={inviteOpen} label={form?.invited?.rekey ? 'Sign-in link' : 'Invite member'} width={520}>
 	<div class="dialog">
-		<h2>{form?.invited?.rekey ? 'New passkey link' : 'Invite member'}</h2>
+		<h2>{form?.invited?.rekey ? 'Sign-in link' : 'Invite member'}</h2>
 		{#if form?.invited}
 			<p>
 				Send this link to <b>{form.invited.name}</b> privately.
-				{#if form.invited.rekey}It lets them make a new passkey and sign in again.
+				{#if form.invited.rekey}It lets them sign in again with their email or a passkey.
 				{:else}They’ll join as {form.invited.role === 'owner' ? 'an owner, with CMS access and team management' : 'an editor, with full access to the content manager (CMS)'}.{/if}
 				It works once and expires in 24 hours.
 			</p>
@@ -287,7 +330,7 @@
 			</div>
 			<button class="action primary wide" type="button" onclick={() => (inviteOpen = false)}>Done</button>
 		{:else}
-			<p>They’ll get a one-time link to create their own passkey and sign in. No password needed.</p>
+			<p>They’ll get a one-time link to join, then choose to sign in with their email or a passkey. No password needed.</p>
 			<form class="invite" method="POST" action="?/invite" use:enhance={() => async ({ update }) => update({ reset: false })}>
 				<div class="form-field">
 					<label class="form-label" for="invite-name">Their name</label>
@@ -301,7 +344,7 @@
 					</label>
 					<label class="role">
 						<input type="radio" name="role" value="owner" />
-						<span><b>Owner</b><span class="muted">Everything an editor can do in the CMS, plus inviting people, removing editors and revoking their passkeys.</span></span>
+						<span><b>Owner</b><span class="muted">Everything an editor can do in the CMS, plus inviting people, removing editors and turning off their sign-in.</span></span>
 					</label>
 				</fieldset>
 				{#if form?.error}<p class="status error" role="alert">{form.error}</p>{/if}
@@ -577,8 +620,24 @@
 		gap: 8px;
 	}
 
-	.keys li > span {
+	.keys li > span,
+	.key-row > span {
 		display: grid;
+	}
+
+	.key-row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px;
+		padding-bottom: 10px;
+		border-bottom: 1px solid var(--line);
+	}
+
+	.my-email {
+		margin: 0 0 12px;
+		overflow-wrap: anywhere;
 	}
 
 	.keys p {

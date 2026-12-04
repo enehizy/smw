@@ -183,3 +183,36 @@ export function autoReplyEmail(e: Enquiry, origin: string, logo: LogoMode = 'cid
 	const text = `${fill(c.autoReplyHeading)}\n\n${fill(c.autoReplyText)}\n\nYour message (${subjectLine}):\n${e.message}\n\n${site.name}\n${site.phones.join(' | ')}`;
 	return { subject: `${fill(c.autoReplySubject)} — ${site.name}`, html, text };
 }
+
+export type SignInDetails = {
+	name: string;
+	link: string;
+	minutes: number;
+	/** login: signing in; setup / invite / add: confirming the address first. */
+	purpose: 'login' | 'setup' | 'invite' | 'add';
+};
+
+/** The /admin sign-in email: a button with the one-time link. */
+export function signInEmail(d: SignInDetails, origin: string, logo: LogoMode = 'cid') {
+	const first = d.name.split(' ')[0] || 'there';
+	const action = d.purpose === 'login' ? 'Sign in' : 'Confirm your email';
+	const why =
+		d.purpose === 'login'
+			? 'Use this to sign in to the website’s admin.'
+			: d.purpose === 'add'
+				? 'Confirm this address to sign in to the website’s admin with it.'
+				: 'Confirm your email to finish setting up your access to the website’s admin.';
+	const html = layout({
+		origin,
+		logo,
+		preheader: why,
+		body: `${heading(`Hi ${escapeHtml(first)}`, escapeHtml(why))}
+		<tr><td align="center" style="padding:0 32px 24px;">
+			<a href="${escapeHtml(d.link)}" style="display:inline-block;background:${RED};color:#ffffff;font-family:${HEADING_FONT};font-weight:600;font-size:16px;text-decoration:none;padding:12px 32px;border-radius:8px;">${action}</a>
+		</td></tr>
+		<tr><td align="center" style="padding:0 32px 28px;font-family:${BODY_FONT};font-size:13px;line-height:20px;color:${MUTED};">Open it on the computer or phone you want to sign in on. It works once, for ${d.minutes} minutes. If you didn’t ask for this, you can ignore this email.</td></tr>`
+	});
+	const text = `Hi ${first},\n\n${why}\n\n${action}: ${d.link}\n\nOpen it on the computer or phone you want to sign in on. It works once, for ${d.minutes} minutes. If you didn’t ask for this, you can ignore this email.\n\n${site.name}`;
+	const subject = d.purpose === 'login' ? `Sign in to the ${site.name} admin` : `Confirm your email for the ${site.name} admin`;
+	return { subject, html, text };
+}

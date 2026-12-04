@@ -10,6 +10,7 @@
 		title,
 		intro,
 		wide = false,
+		medium = false,
 		headingLevel = 2,
 		children,
 		help
@@ -19,6 +20,8 @@
 		intro?: string;
 		/** Wider card, for tables. */
 		wide?: boolean;
+		/** Roomier card, for forms with side-by-side choices (setup, invites). */
+		medium?: boolean;
 		headingLevel?: 1 | 2;
 		children?: Snippet;
 		help?: Snippet;
@@ -34,7 +37,7 @@
 	};
 </script>
 
-<section class="panel" class:wide>
+<section class="panel" class:wide class:medium>
 	<header>
 		<span class="icon" aria-hidden="true">
 			<svg viewBox="0 0 24 24" width="24" height="24"><path d={paths[icon]} /></svg>
@@ -62,6 +65,10 @@
 		border-radius: 20px;
 		background: var(--bg);
 		box-shadow: 0 12px 40px rgb(0 0 0 / 0.06);
+	}
+
+	.medium {
+		max-width: 640px;
 	}
 
 	.wide {

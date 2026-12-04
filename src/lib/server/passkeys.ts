@@ -26,8 +26,8 @@ export function registrationOptions(url: URL, user: { id: string; name: string }
 		userDisplayName: user.name,
 		attestationType: 'none',
 		excludeCredentials: existing.map((p) => ({ id: p.id })),
-		// A passkey saved on the device (discoverable), confirmed with face, fingerprint or PIN.
-		authenticatorSelection: { residentKey: 'required', userVerification: 'required' }
+		// A passkey saved on this device itself (discoverable), confirmed with face, fingerprint or PIN.
+		authenticatorSelection: { authenticatorAttachment: 'platform', residentKey: 'required', userVerification: 'required' }
 	});
 }
 

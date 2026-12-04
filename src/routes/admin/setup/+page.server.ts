@@ -1,6 +1,7 @@
 import { redirect } from '@sveltejs/kit';
 import { adminConfigured } from '#lib/server/admin-session.ts';
 import { hasMembers } from '#lib/server/admin-team.ts';
+import { emailSignInAvailable } from '#lib/server/email-login.ts';
 import type { PageServerLoad } from './$types';
 
 export const prerender = false;
@@ -8,5 +9,5 @@ export const prerender = false;
 // First setup only: once anyone is on the team this page sends people to sign in instead.
 export const load: PageServerLoad = async () => {
 	if (await hasMembers()) redirect(303, '/admin/login');
-	return { configured: adminConfigured() };
+	return { configured: adminConfigured(), email: emailSignInAvailable() };
 };
