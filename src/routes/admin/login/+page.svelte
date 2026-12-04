@@ -72,6 +72,7 @@
 				{/if}
 			{/if}
 			{#if error}<p class="status error" role="alert">{error}</p>{/if}
+			<p class="newcomer"><b>New to the team?</b> You can’t sign up here. Ask an owner of the site to send you an invite link.</p>
 
 			{#snippet help()}
 				{#if data.email}
@@ -79,8 +80,18 @@
 				{:else}
 					<p><b>On another computer?</b> Choose “Use a phone” when asked, then scan the code with the phone that has your passkey.</p>
 				{/if}
-				<p><b>New to the team?</b> Ask the site owner for an invite link.</p>
 			{/snippet}
 		</AdminPanel>
 	{/if}
 </div>
+
+<style>
+	.newcomer {
+		margin: 0;
+		padding: 10px 14px;
+		border-radius: 10px;
+		background: var(--blush);
+		font-size: 14px;
+		line-height: 20px;
+	}
+</style>
