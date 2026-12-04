@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { page } from '$app/state';
+	import { adminPath, siteOrigin } from '#lib/admin-host.ts';
 	import { site } from '#lib/content.ts';
 	import { diffWords } from '#lib/word-diff.ts';
 	import TopBar from '../TopBar.svelte';
@@ -112,7 +114,7 @@
 		<section class="panel empty-state">
 			<h2>Nothing yet</h2>
 			<p class="muted">Every time someone saves in the content manager, it shows up here: who, what, when and exactly what changed.</p>
-			<a class="button primary" href="/admin/cms" data-sveltekit-reload>Open the content manager</a>
+			<a class="button primary" href={adminPath('/admin/cms', page.url.hostname)} data-sveltekit-reload>Open the content manager</a>
 		</section>
 	{:else}
 		<ul class="tiles" aria-label="This week">
@@ -294,8 +296,8 @@
 										{#if together(e).length}
 											<div><p class="label">Saved with</p><p>{together(e).map((x) => x.item).join(', ')}</p></div>
 										{/if}
-										{#if e.cms}<a class="button primary" href={e.cms} data-sveltekit-reload>Open in CMS</a>{/if}
-										{#if e.site}<a class="button" href={e.site} target="_blank" rel="noopener noreferrer">View on site ↗</a>{/if}
+										{#if e.cms}<a class="button primary" href={adminPath(e.cms, page.url.hostname)} data-sveltekit-reload>Open in CMS</a>{/if}
+										{#if e.site}<a class="button" href={siteOrigin(page.url) + e.site} target="_blank" rel="noopener noreferrer">View on site ↗</a>{/if}
 									</aside>
 								</div>
 							{/if}

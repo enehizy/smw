@@ -1,6 +1,8 @@
 import { createHash, randomBytes } from 'node:crypto';
 import type { Cookies } from '@sveltejs/kit';
 import { CONTACT_FROM_EMAIL, CONTACT_TO_EMAIL, RESEND_API_KEY } from '$app/env/private';
+import { getRequestEvent } from '$app/server';
+import { adminPath } from '#lib/admin-host.ts';
 import { Resend } from 'resend';
 import { EMAIL_SIGN_IN, startSession } from './admin-session.ts';
 import { addFirstOwner, memberById, setEmail, touchEmail, useInvite } from './admin-team.ts';
@@ -65,7 +67,7 @@ async function take(token: string): Promise<Check | null> {
 export async function startEmailCheck(origin: string, purpose: EmailPurpose, email: string, name: string) {
 	const token = randomBytes(32).toString('base64url');
 	await save(token, { purpose, email });
-	const link = `${origin}/admin/email/${token}`;
+	const link = `${origin}${adminPath(`/admin/email/${token}`, new URL(origin).hostname)}`;
 	// Locally the link is always printed too. Without a sender, local development tries Resend's
 	// test sender, which only delivers to the address that owns the Resend account.
 	if (import.meta.env.DEV) console.info(`[email sign-in] for ${email}: ${link}`);
@@ -110,5 +112,6 @@ export async function finishEmailCheck(cookies: Cookies, check: Check): Promise<
 		return { error: 'Someone else on the team already signs in with this email.' };
 	}
 	startSession(cookies, purpose.memberId, EMAIL_SIGN_IN);
-	return { to: purpose.kind === 'setup' || purpose.kind === 'add' ? '/admin/team' : '/admin' };
+	const to = purpose.kind === 'setup' || purpose.kind === 'add' ? '/admin/team' : '/admin';
+	return { to: adminPath(to, getRequestEvent().url.hostname) };
 }

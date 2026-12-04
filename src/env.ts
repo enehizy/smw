@@ -25,6 +25,11 @@ export const variables = defineEnvVars({
 
 	// Content manager at /admin (see .env.example). Optional so the site starts without them;
 	// /admin explains what's missing.
+	ADMIN_HOST: {
+		schema: optional,
+		description:
+			'The admin subdomain, e.g. admin.example.com. When set, /admin on the main domain moves there. Its DNS and HTTPS must work first.'
+	},
 	ADMIN_SETUP_CODE: {
 		schema: optional,
 		description: 'One-time code for setting up the first admin at /admin/setup (passkey sign-in).'

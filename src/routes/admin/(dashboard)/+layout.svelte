@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { adminPath, siteOrigin } from '#lib/admin-host.ts';
 	import ThemeToggle from '#lib/components/ThemeToggle.svelte';
 	import { site } from '#lib/content.ts';
 	import { onMount } from 'svelte';
@@ -32,13 +33,17 @@
 		} catch {
 			// keep it folded
 		}
-		if (location.hash.startsWith('#/')) location.replace(`/admin/cms${location.hash}`);
+		if (location.hash.startsWith('#/')) location.replace(`${adminPath('/admin/cms', location.hostname)}${location.hash}`);
 	});
 
+	/** An admin page's address on this host (/admin/team, or /team on admin.<website>). */
+	const to = (path: string) => adminPath(path, page.url.hostname);
 	/** Keep ?demo on links while trying the dashboard on your own computer. */
-	const withDemo = (href: string) => (data.demo ? `${href}${href.includes('?') ? '&' : '?'}demo` : href);
+	const withDemo = (href: string) => (data.demo ? `${to(href)}${href.includes('?') ? '&' : '?'}demo` : to(href));
+	/** The public website, from the dashboard. */
+	const website = $derived(`${siteOrigin(page.url)}/`);
 
-	const onInsights = $derived(page.url.pathname.startsWith('/admin/insights'));
+	const onInsights = $derived(page.route.id?.startsWith('/admin/(dashboard)/insights') ?? false);
 	const view = $derived(onInsights ? (page.url.searchParams.get('view') ?? 'overview') : null);
 	const stats = [
 		{ id: 'overview', label: 'Overview', icon: ICONS.overview },
@@ -56,8 +61,8 @@
 		}
 		return withDemo(`/admin/insights${q.size ? `?${q}` : ''}`);
 	}
-	const onTeam = $derived(page.url.pathname.startsWith('/admin/team'));
-	const onActivity = $derived(page.url.pathname.startsWith('/admin/activity'));
+	const onTeam = $derived(page.route.id?.startsWith('/admin/(dashboard)/team') ?? false);
+	const onActivity = $derived(page.route.id?.startsWith('/admin/(dashboard)/activity') ?? false);
 	const words = site.name.split(/\s+/);
 </script>
 
@@ -74,7 +79,7 @@
 
 	<aside class="side" aria-label="Dashboard menu">
 		<div class="brand">
-			<a href="/" class="mark" aria-label="{site.name}, website"><img src={site.logo} alt="" width="36" height="36" /></a>
+			<a href={website} class="mark" aria-label="{site.name}, website"><img src={site.logo} alt="" width="36" height="36" /></a>
 			<div>
 				<p class="brand-name">{words.slice(0, 2).join(' ')}</p>
 				<p class="brand-sub">Dashboard</p>
@@ -119,8 +124,8 @@
 			<a class="nav-item" href={withDemo('/admin/activity')} aria-current={onActivity ? 'page' : undefined}>
 				{@render icon(ICONS.history)}<span>Activity</span>
 			</a>
-			<a class="nav-item" href="/admin/cms" data-sveltekit-reload>{@render icon(ICONS.edit)}<span>Content manager</span></a>
-			<a class="nav-item" href="/" target="_blank" rel="noopener noreferrer">
+			<a class="nav-item" href={to('/admin/cms')} data-sveltekit-reload>{@render icon(ICONS.edit)}<span>Content manager</span></a>
+			<a class="nav-item" href={website} target="_blank" rel="noopener noreferrer">
 				{@render icon(ICONS.web)}<span>View website</span><span class="ext" aria-hidden="true">↗</span>
 			</a>
 		</nav>
@@ -135,7 +140,7 @@
 				<ThemeToggle />
 			</div>
 			{#if !data.demo}
-				<a class="nav-item" href="/admin/logout">{@render icon(ICONS.out)}<span>Sign out</span></a>
+				<a class="nav-item" href={to('/admin/logout')}>{@render icon(ICONS.out)}<span>Sign out</span></a>
 			{/if}
 		</div>
 	</aside>

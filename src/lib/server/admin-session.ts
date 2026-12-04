@@ -1,6 +1,8 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { error, type Cookies } from '@sveltejs/kit';
 import { ADMIN_SETUP_CODE, GITHUB_APP_PRIVATE_KEY } from '$app/env/private';
+import { getRequestEvent } from '$app/server';
+import { onAdminHost } from '#lib/admin-host.ts';
 import { memberById, type Member } from './admin-team.ts';
 
 // Editors sign in to /admin with an emailed link or code (see /admin/email/*) or a passkey (see
@@ -32,8 +34,10 @@ export function checkSetupCode(input: string) {
 	return !!ADMIN_SETUP_CODE && safeEqual(input.trim(), ADMIN_SETUP_CODE);
 }
 
+/** Admin cookies are sent to the admin's pages only: /admin/…, or every page on admin.<website>. */
+const cookiePath = () => (onAdminHost(getRequestEvent().url.hostname) ? '/' : '/admin');
 const cookieOptions = (maxAge: number) =>
-	({ path: '/admin', httpOnly: true, secure: true, sameSite: 'strict', maxAge }) as const;
+	({ path: cookiePath(), httpOnly: true, secure: true, sameSite: 'strict', maxAge }) as const;
 
 /** Session credential for email sign-in. "~" never appears in a passkey ID (base64url). */
 export const EMAIL_SIGN_IN = '~email';
@@ -45,7 +49,7 @@ export function startSession(cookies: Cookies, memberId: string, credential: str
 }
 
 export function endSession(cookies: Cookies) {
-	cookies.delete(SESSION, { path: '/admin' });
+	cookies.delete(SESSION, { path: cookiePath() });
 }
 
 /** The signed-in team member, or null. */
@@ -77,7 +81,7 @@ export function setSigned(cookies: Cookies, name: string, payload: unknown, minu
 
 export function takeSigned<T>(cookies: Cookies, name: string): T | null {
 	const raw = cookies.get(name) ?? '';
-	cookies.delete(name, { path: '/admin' });
+	cookies.delete(name, { path: cookiePath() });
 	const [body, signature] = raw.split('.');
 	if (!body || !signature || !safeEqual(signature, sign(`${name}.${body}`))) return null;
 	try {

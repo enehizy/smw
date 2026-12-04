@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { adminPath } from '#lib/admin-host.ts';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import AdminPanel from '#lib/components/AdminPanel.svelte';
@@ -28,7 +29,7 @@
 		error = '';
 		try {
 			await createPasskey({ mode: 'invite', token });
-			location.href = '/admin';
+			location.href = adminPath('/admin', location.hostname);
 		} catch (err) {
 			error = (err as Error).message;
 			busy = false;
