@@ -39,7 +39,8 @@ export const POST: RequestHandler = async ({ request, cookies, url, getClientAdd
 		const token = String(body.token ?? '');
 		const invite = await openInvite(token);
 		if (!invite) error(410, "This invite link can't be used. It has been used already or has expired.");
-		user = { id: newId(), name: invite.name };
+		// A new-passkey link keeps the member's own ID, so the passkey belongs to them.
+		user = { id: invite.memberId ?? newId(), name: invite.name };
 		pending = { mode: 'invite', memberId: user.id, name: invite.name, token };
 	} else if (mode === 'device') {
 		const member = await getMember(cookies);

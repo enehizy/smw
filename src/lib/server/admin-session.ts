@@ -4,8 +4,8 @@ import { ADMIN_SETUP_CODE, GITHUB_APP_PRIVATE_KEY } from '$app/env/private';
 import { memberById, type Member } from './admin-team.ts';
 
 // Editors sign in to /admin with a passkey (see /admin/passkey/*) and get a signed, httpOnly
-// session cookie naming who they are. Every check looks the person up in the team list, so
-// removing someone signs them out at once. Cookies are signed with a key derived from
+// session cookie naming who they are and which passkey they used. Every check looks both up in
+// the team list, so removing someone, or revoking that passkey, signs them out at once. Cookies are signed with a key derived from
 // ADMIN_SETUP_CODE and the GitHub App key; changing either signs everyone out.
 
 const SESSION = 'smw_admin';
@@ -34,8 +34,8 @@ export function checkSetupCode(input: string) {
 const cookieOptions = (maxAge: number) =>
 	({ path: '/admin', httpOnly: true, secure: true, sameSite: 'strict', maxAge }) as const;
 
-export function startSession(cookies: Cookies, memberId: string) {
-	const value = `${memberId}.${Math.floor(Date.now() / 1000) + SESSION_MAX_AGE}`;
+export function startSession(cookies: Cookies, memberId: string, passkeyId: string) {
+	const value = `${memberId}.${passkeyId}.${Math.floor(Date.now() / 1000) + SESSION_MAX_AGE}`;
 	cookies.set(SESSION, `${value}.${sign(value)}`, cookieOptions(SESSION_MAX_AGE));
 }
 
@@ -46,11 +46,12 @@ export function endSession(cookies: Cookies) {
 /** The signed-in team member, or null. */
 export async function getMember(cookies: Cookies): Promise<Member | null> {
 	if (!adminConfigured()) return null;
-	const [memberId, expires, signature] = (cookies.get(SESSION) ?? '').split('.');
-	if (!memberId || !expires || !signature) return null;
+	const [memberId, passkeyId, expires, signature] = (cookies.get(SESSION) ?? '').split('.');
+	if (!memberId || !passkeyId || !expires || !signature) return null;
 	if (Number(expires) * 1000 < Date.now()) return null;
-	if (!safeEqual(signature, sign(`${memberId}.${expires}`))) return null;
-	return memberById(memberId);
+	if (!safeEqual(signature, sign(`${memberId}.${passkeyId}.${expires}`))) return null;
+	const member = await memberById(memberId);
+	return member?.passkeys.some((p) => p.id === passkeyId) ? member : null;
 }
 
 /** For endpoints: the signed-in member, or a 401 error. */

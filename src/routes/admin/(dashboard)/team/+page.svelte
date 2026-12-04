@@ -8,7 +8,8 @@
 	import { ICONS } from '../menu.ts';
 	import type { PageProps } from './$types';
 
-	// Team: who can sign in to the admin, pending invites, and adding people (owner only).
+	// Team: who can sign in to the admin, pending invites, and (owners only) inviting people,
+	// removing editors and revoking editors' passkeys.
 	let { data, form }: PageProps = $props();
 
 	const isOwner = $derived(data.me.owner);
@@ -18,6 +19,8 @@
 	let deviceFailed = $state(false);
 	let deviceBusy = $state(false);
 	let inviteOpen = $state(false);
+	let keysOpen = $state<string | null>(null);
+	let confirmRevokeAll = $state<string | null>(null);
 
 	function openInvite() {
 		copied = false;
@@ -32,6 +35,7 @@
 		if (hours < 24 * 7) return `${Math.round(hours / 24)}d ago`;
 		return `${new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`;
 	};
+	const added = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 	const hoursLeft = (iso: string) => Math.max(1, Math.round((Date.parse(iso) - Date.now()) / 3600_000));
 	const passkeys = $derived(data.members.reduce((n, m) => n + m.devices, 0));
 
@@ -69,7 +73,7 @@
 	<svg viewBox="0 0 24 24" aria-hidden="true"><path {d} /></svg>
 {/snippet}
 
-{#snippet sub()}Everyone on the team can edit the website and see its statistics.{/snippet}
+{#snippet sub()}Everyone on the team, editors and owners, can edit the website in the content manager (CMS) and see its statistics.{/snippet}
 
 {#snippet controls()}
 	{#if !data.demo}
@@ -124,23 +128,88 @@
 						{#if m.id === data.me.id}
 							{#if !data.demo}<a class="small" href="/admin/logout">Sign out</a>{/if}
 						{:else if isOwner && m.role !== 'owner'}
-							{#if confirmRemove === m.id}
-								<form
-									class="confirm"
-									method="POST"
-									action="?/remove"
-									use:enhance={() => async ({ update }) => {
-										confirmRemove = null;
-										await update();
-									}}
+							<div class="row-actions">
+								<button
+									class="small"
+									type="button"
+									aria-expanded={keysOpen === m.id}
+									onclick={() => {
+										keysOpen = keysOpen === m.id ? null : m.id;
+										confirmRevokeAll = null;
+									}}>Passkeys</button
 								>
-									<input type="hidden" name="id" value={m.id} />
-									<span class="muted">Remove {m.name}?</span>
-									<button class="small danger" type="submit">Remove</button>
-									<button class="small" type="button" onclick={() => (confirmRemove = null)}>Keep</button>
-								</form>
-							{:else}
-								<button class="small" type="button" onclick={() => (confirmRemove = m.id)}>Remove</button>
+								{#if confirmRemove === m.id}
+									<form
+										class="confirm"
+										method="POST"
+										action="?/remove"
+										use:enhance={() => async ({ update }) => {
+											confirmRemove = null;
+											await update();
+										}}
+									>
+										<input type="hidden" name="id" value={m.id} />
+										<span class="muted">Remove {m.name}?</span>
+										<button class="small danger" type="submit">Remove</button>
+										<button class="small" type="button" onclick={() => (confirmRemove = null)}>Keep</button>
+									</form>
+								{:else}
+									<button class="small" type="button" onclick={() => (confirmRemove = m.id)}>Remove</button>
+								{/if}
+							</div>
+							{#if keysOpen === m.id}
+								<div class="keys">
+									{#if m.passkeys.length}
+										<ul>
+											{#each m.passkeys as k, n (k.id)}
+												<li>
+													<span>
+														<b>Passkey {n + 1}</b>
+														<span class="muted">added {added(k.createdAt)}{#if k.lastUsedAt} · last used {when(k.lastUsedAt)}{/if}</span>
+													</span>
+													<form method="POST" action="?/revoke" use:enhance>
+														<input type="hidden" name="id" value={m.id} />
+														<input type="hidden" name="passkey" value={k.id} />
+														<button class="small" type="submit">Revoke</button>
+													</form>
+												</li>
+											{/each}
+										</ul>
+									{:else}
+										<p class="muted">No passkeys: {m.name} can’t sign in until they make a new one.</p>
+									{/if}
+									<div class="keys-foot">
+										<form method="POST" action="?/rekey" use:enhance={() => async ({ result, update }) => {
+											await update();
+											if (result.type !== 'success') return;
+											copied = false;
+											inviteOpen = true;
+										}}>
+											<input type="hidden" name="id" value={m.id} />
+											<button class="small" type="submit">Send a new passkey link</button>
+										</form>
+										{#if m.passkeys.length > 1}
+											{#if confirmRevokeAll === m.id}
+												<form
+													class="confirm"
+													method="POST"
+													action="?/revoke"
+													use:enhance={() => async ({ update }) => {
+														confirmRevokeAll = null;
+														await update();
+													}}
+												>
+													<input type="hidden" name="id" value={m.id} />
+													<span class="muted">Revoke all {m.passkeys.length}?</span>
+													<button class="small danger" type="submit">Revoke all</button>
+													<button class="small" type="button" onclick={() => (confirmRevokeAll = null)}>Keep</button>
+												</form>
+											{:else}
+												<button class="small" type="button" onclick={() => (confirmRevokeAll = m.id)}>Revoke all</button>
+											{/if}
+										{/if}
+									</div>
+								</div>
 							{/if}
 						{/if}
 					</li>
@@ -162,7 +231,11 @@
 							<li class="person">
 								<span class="avatar invited" aria-hidden="true">{i.name.charAt(0).toUpperCase()}</span>
 								<div class="who">
-									<p class="name">{i.name}</p>
+									<p class="name">
+										{i.name}
+										{#if i.rekey}<span class="badge">New passkey</span>
+										{:else}<span class="badge" class:owner={i.role === 'owner'}>{i.role === 'owner' ? 'Owner' : 'Editor'}</span>{/if}
+									</p>
 									<p class="muted">Expires in {hoursLeft(i.expiresAt)}h</p>
 								</div>
 								{#if isOwner}
@@ -185,10 +258,10 @@
 			<section class="panel how" aria-labelledby="how-heading">
 				<h2 id="how-heading">How access works</h2>
 				<ol>
-					<li>The owner invites someone by name and sends them the link privately.</li>
+					<li>An owner invites someone by name, as an editor or another owner, and sends them the link privately. Editors and owners both get full access to the content manager (CMS). Only owners can invite people, remove editors and revoke editors’ passkeys.</li>
 					<li>The link works once, for 24 hours. They open it and create a passkey (fingerprint, face or phone PIN). No password.</li>
 					<li>On a new phone or computer, sign in and choose “Add a passkey on this device”.</li>
-					<li>Removing someone stops all their passkeys straight away.</li>
+					<li>Revoking a passkey signs out the device that used it straight away. Removing someone stops all their passkeys.</li>
 				</ol>
 			</section>
 		</div>
@@ -196,11 +269,16 @@
 </main>
 
 <!-- Invite: a name, then the one-time link. -->
-<Modal bind:open={inviteOpen} label="Invite member" width={520}>
+<Modal bind:open={inviteOpen} label={form?.invited?.rekey ? 'New passkey link' : 'Invite member'} width={520}>
 	<div class="dialog">
-		<h2>Invite member</h2>
+		<h2>{form?.invited?.rekey ? 'New passkey link' : 'Invite member'}</h2>
 		{#if form?.invited}
-			<p>Send this link to <b>{form.invited.name}</b> privately. It works once and expires in 24 hours.</p>
+			<p>
+				Send this link to <b>{form.invited.name}</b> privately.
+				{#if form.invited.rekey}It lets them make a new passkey and sign in again.
+				{:else}They’ll join as {form.invited.role === 'owner' ? 'an owner, with CMS access and team management' : 'an editor, with full access to the content manager (CMS)'}.{/if}
+				It works once and expires in 24 hours.
+			</p>
 			<div class="link-row">
 				<code>{form.invited.link}</code>
 				<button class="action" type="button" onclick={() => copy(form!.invited!.link)}>
@@ -215,6 +293,17 @@
 					<label class="form-label" for="invite-name">Their name</label>
 					<input id="invite-name" class="field" name="name" placeholder="e.g. Kemi" autocomplete="off" required />
 				</div>
+				<fieldset class="roles">
+					<legend class="form-label">Role</legend>
+					<label class="role">
+						<input type="radio" name="role" value="editor" checked />
+						<span><b>Editor</b><span class="muted">Full access to the content manager (CMS): edits all pages, text, images and links. Also sees the statistics. Can’t manage the team.</span></span>
+					</label>
+					<label class="role">
+						<input type="radio" name="role" value="owner" />
+						<span><b>Owner</b><span class="muted">Everything an editor can do in the CMS, plus inviting people, removing editors and revoking their passkeys.</span></span>
+					</label>
+				</fieldset>
 				{#if form?.error}<p class="status error" role="alert">{form.error}</p>{/if}
 				<button class="action primary wide" type="submit">Create invite link</button>
 			</form>
@@ -453,6 +542,95 @@
 		gap: 8px;
 	}
 
+	.row-actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px;
+	}
+
+	.keys {
+		display: grid;
+		gap: 10px;
+		flex-basis: 100%;
+		margin-left: 52px;
+		padding: 12px 14px;
+		border: 1px solid var(--line);
+		border-radius: 10px;
+		background: var(--canvas);
+		font-size: 14px;
+	}
+
+	.keys ul {
+		display: grid;
+		gap: 8px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.keys li {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px;
+	}
+
+	.keys li > span {
+		display: grid;
+	}
+
+	.keys p {
+		margin: 0;
+	}
+
+	.keys-foot {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px;
+		padding-top: 10px;
+		border-top: 1px solid var(--line);
+	}
+
+	.roles {
+		display: grid;
+		gap: 8px;
+		margin: 0;
+		padding: 0;
+		border: 0;
+	}
+
+	.role {
+		display: flex;
+		align-items: flex-start;
+		gap: 10px;
+		padding: 10px 12px;
+		border: 1px solid var(--line);
+		border-radius: 10px;
+		cursor: pointer;
+	}
+
+	.role:has(input:checked) {
+		border-color: var(--red);
+	}
+
+	.role input {
+		margin-top: 4px;
+		accent-color: var(--red);
+	}
+
+	.role > span {
+		display: grid;
+		gap: 2px;
+	}
+
+	.role .muted {
+		font-size: 13px;
+		line-height: 19px;
+	}
+
 	.empty {
 		margin: 0;
 		color: var(--muted);
@@ -483,6 +661,9 @@
 	.dialog {
 		display: grid;
 		gap: 16px;
+		min-width: 0;
+		/* Room for the shadow, which the modal's scrolling area would otherwise cut off. */
+		margin: 0 4px 24px;
 		padding: 28px;
 		border: 1px solid var(--line);
 		border-radius: 16px;
@@ -510,23 +691,25 @@
 		gap: 16px;
 	}
 
+	/* The whole link stays visible: it wraps onto more lines instead of being cut off. */
 	.link-row {
 		display: flex;
-		align-items: center;
+		flex-wrap: wrap;
+		align-items: flex-start;
 		gap: 8px;
 	}
 
 	.link-row code {
-		flex: 1;
+		flex: 1 1 260px;
 		min-width: 0;
 		padding: 10px 12px;
-		overflow: hidden;
 		border: 1px solid var(--line);
 		border-radius: 10px;
 		background: var(--blush);
 		font-size: 13px;
-		text-overflow: ellipsis;
-		white-space: nowrap;
+		line-height: 19px;
+		overflow-wrap: anywhere;
+		user-select: all;
 	}
 
 	@media (max-width: 1080px) {
@@ -542,6 +725,10 @@
 
 		.dialog {
 			padding: 20px;
+		}
+
+		.keys {
+			margin-left: 0;
 		}
 
 		.tiles {

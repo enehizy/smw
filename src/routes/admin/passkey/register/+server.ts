@@ -22,18 +22,21 @@ export const POST: RequestHandler = async ({ request, cookies, url }) => {
 	}
 	if (!passkey) error(400, "The passkey couldn't be verified. Please try again.");
 
-	const now = new Date().toISOString();
+	let memberId: string = pending.memberId;
 	if (pending.mode === 'setup') {
 		if (await hasMembers()) error(403, 'Setup is already done.');
+		const now = new Date().toISOString();
 		await addMember({ id: pending.memberId, name: pending.name, role: 'owner', createdAt: now, passkeys: [passkey] });
 	} else if (pending.mode === 'invite') {
-		// Used once: a second attempt with the same link fails here.
-		if (!(await useInvite(pending.token))) error(410, "This invite link can't be used. It has been used already or has expired.");
-		await addMember({ id: pending.memberId, name: pending.name, role: 'editor', createdAt: now, passkeys: [passkey] });
+		// Used once: a second attempt with the same link fails here. The invite says the role,
+		// or that the passkey is for someone already on the team.
+		const joined = await useInvite(pending.token, pending.memberId, passkey);
+		if (!joined) error(410, "This invite link can't be used. It has been used already or has expired.");
+		memberId = joined;
 	} else {
 		await addPasskey(pending.memberId, passkey);
 	}
 
-	startSession(cookies, pending.memberId);
+	startSession(cookies, memberId, passkey.id);
 	return json({ ok: true });
 };
