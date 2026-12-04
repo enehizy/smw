@@ -12,6 +12,12 @@ backend:
 # Uploaded images are committed here and served from /images/uploads/...
 media_folder: static/images/uploads
 public_folder: /images/uploads
+# Uploaded file names are made web-safe (lower case, no spaces, # or ?): Netlify refuses to deploy
+# a file named like "photo #tlo.jpg".
+media_libraries:
+  default:
+    config:
+      slugify_filename: true
 
 # Sidebar order: everyday content, then occasional, then setup. Icons are Material Symbols names.
 # Grouped fields (widget: object) are flattened by src/lib/content.ts, so the site reads each
