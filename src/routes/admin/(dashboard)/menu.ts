@@ -24,5 +24,6 @@ export const ICONS = {
 	chart: 'M4 20V10m6 10V4m6 16v-7m4 7H2',
 	plus: 'M12 5v14M5 12h14',
 	key: 'M21 2l-2 2m-7.6 7.6a5.5 5.5 0 1 1-7.8 7.8 5.5 5.5 0 0 1 7.8-7.8Zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4',
-	copy: 'M9 9h11v11H9zM5 15H4V4h11v1'
+	copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
+	history: 'M3 12a9 9 0 1 0 2.6-6.4L3 8m0-5v5h5m4-1v5l3 2'
 };
