@@ -11,10 +11,25 @@ import { adminPath, onAdminHost } from '#lib/admin-host.ts';
 // - On your own computer /admin always works.
 const moveTo = (location: string) => new Response(null, { status: 308, headers: { location } });
 
+// The admin is never shown in search results, on the subdomain or under /admin.
+const noindex = async (response: Response | Promise<Response>) => {
+	const res = await response;
+	try {
+		res.headers.set('x-robots-tag', 'noindex, nofollow');
+	} catch {
+		// Some responses (redirects, fetched bodies) have read-only headers; those are never indexed anyway.
+	}
+	return res;
+};
+
 export const handle: Handle = ({ event, resolve }) => {
 	const { url, request } = event;
 	const isAdmin = url.pathname === '/admin' || url.pathname.startsWith('/admin/');
-	if (!isAdmin) return resolve(event);
+	if (!isAdmin) return onAdminHost(url.hostname) ? noindex(resolve(event)) : resolve(event);
+	return noindex(route(event, resolve, url, request));
+};
+
+function route(event: Parameters<Handle>[0]['event'], resolve: Parameters<Handle>[0]['resolve'], url: URL, request: Request) {
 	const dest = request.headers.get('sec-fetch-dest');
 
 	if (onAdminHost(url.hostname)) {
@@ -27,4 +42,4 @@ export const handle: Handle = ({ event, resolve }) => {
 		return new Response('Not found', { status: 404 });
 	}
 	return resolve(event);
-};
+}

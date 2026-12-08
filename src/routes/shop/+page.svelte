@@ -5,6 +5,7 @@
 	import SuccessState from '#lib/components/SuccessState.svelte';
 	import { frameStyle, lines, merch, shopPage as shop, site } from '#lib/content.ts';
 	import { track } from '#lib/analytics.ts';
+	import Seo from '#lib/components/Seo.svelte';
 
 	let email = $state('');
 	let website = $state(''); // honeypot: hidden from people, filled in by bots
@@ -45,10 +46,11 @@
 	}
 </script>
 
-<svelte:head>
-	<title>{merch.length ? shop.storeTitle : 'Shop'} — {site.name}</title>
-	<meta name="description" content={merch.length ? shop.storeSubtitle : shop.description} />
-</svelte:head>
+<Seo
+	title="{merch.length ? shop.storeTitle : 'Shop'} — {site.name}"
+	description={merch.length ? shop.storeSubtitle : shop.description}
+	image={shop.backgroundImage}
+/>
 
 {#snippet launch()}
 	<!-- Figma (Prototype → SHOP): full-bleed photo, outlined title, translucent "coming soon" band, light sign-up card. -->

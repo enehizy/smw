@@ -559,6 +559,14 @@ collections:
                   - { label: Facebook, value: facebook }
                   - { label: TikTok, value: tiktok }
               - { name: url, label: Link, widget: string }
+          - name: seo
+            label: Search & sharing
+            widget: object
+            collapsed: true
+            hint: How the site appears in Google and when a link is shared on WhatsApp, Instagram, X or Facebook.
+            fields:
+              - { name: seoDescription, label: Site description, widget: text, hint: 'Shown under the site name in Google results. About 150 characters; say who you are and what visitors find here (e.g. record label, the artists’ names, the city).' }
+              - { name: shareImage, label: Share picture, widget: image, required: false, hint: 'Shown when a page without its own photo is shared. A wide picture works best (1200 × 630). Leave empty to use the first artist’s photo.' }
           - name: menu
             label: Menu
             widget: object

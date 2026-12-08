@@ -2,12 +2,10 @@
 	import { news, newsPage as page, site } from '#lib/content.ts';
 	import PageHeading from '#lib/components/PageHeading.svelte';
 	import NewsCard from '#lib/components/NewsCard.svelte';
+	import Seo from '#lib/components/Seo.svelte';
 </script>
 
-<svelte:head>
-	<title>{page.title} — {site.name}</title>
-	<meta name="description" content={page.subtitle} />
-</svelte:head>
+<Seo title="{page.title} — {site.name}" description="{page.subtitle} {news.slice(0, 3).map((n) => n.title).join(' · ')}" />
 
 <PageHeading title={page.title} subtitle={page.subtitle} />
 

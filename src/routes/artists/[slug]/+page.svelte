@@ -6,18 +6,34 @@
 	import ArtistCard from '#lib/components/ArtistCard.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import type { PageProps } from './$types';
+	import Seo from '#lib/components/Seo.svelte';
+	import { SITE_URL, absoluteUrl, excerpt, profileLinks } from '#lib/seo.ts';
 
 	let { data }: PageProps = $props();
 	const artist = $derived(data.artist);
 	const songs = $derived(byArtist(releases, artist));
 	const clips = $derived(byArtist(videos, artist));
 	const others = $derived(artists.filter((a) => a.slug !== artist.slug));
+	const artistData = $derived({
+		'@type': 'MusicGroup',
+		name: artist.name,
+		url: `${SITE_URL}/artists/${artist.slug}`,
+		image: absoluteUrl(artist.portrait),
+		description: excerpt(artist.html, 300),
+		sameAs: profileLinks(artist.socials),
+		genre: 'Afrobeats',
+		track: songs.map((r) => ({ '@type': 'MusicRecording', name: r.title, byArtist: r.artists, ...(r.link ? { url: r.link } : {}) }))
+	});
 </script>
 
-<svelte:head>
-	<title>{artist.name} — {site.name}</title>
-	<meta name="description" content="{artist.name} on {site.name}: biography, songs and videos." />
-</svelte:head>
+<Seo
+	title="{artist.name} — {site.name}"
+	description={excerpt(artist.html) || `${artist.name} on ${site.name}: biography, songs and videos.`}
+	image={artist.banner || artist.portrait}
+	imageAlt={artist.name}
+	type="profile"
+	data={artistData}
+/>
 
 <PageHeading title={page.title} subtitle={artist.name} back={{ href: '/artists', label: page.backLabel }} />
 

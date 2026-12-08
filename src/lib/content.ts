@@ -465,6 +465,8 @@ export const site = fileContent(
 	'/src/content/settings/site.json',
 	(data) => ({
 		...strings(data, ['name', 'logo', 'address', 'copyright', 'allPlatformsLabel', 'noVideosText'] as const),
+		/** Search & sharing: the description search engines show for the home page, and the picture shown when a page is shared. */
+		...strings(data, ['seoDescription', 'shareImage'] as const),
 		/** Links to each platform's own stats (Site settings → General → Visitor statistics), in the Dashboard menu. */
 		statsLinks: list(data.statsLinks)
 			.map((l) => ({ label: text((l as Raw).label), href: cleanUrl((l as Raw).url) }))

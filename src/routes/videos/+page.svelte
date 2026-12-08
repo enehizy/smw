@@ -2,12 +2,10 @@
 	import { site, videosPage as page } from '#lib/content.ts';
 	import PageHeading from '#lib/components/PageHeading.svelte';
 	import VideoGrid from '#lib/components/VideoGrid.svelte';
+	import Seo from '#lib/components/Seo.svelte';
 </script>
 
-<svelte:head>
-	<title>{page.title} — {site.name}</title>
-	<meta name="description" content={page.description} />
-</svelte:head>
+<Seo title="{page.title} — {site.name}" description={page.description} />
 
 <PageHeading
 	title={page.title}

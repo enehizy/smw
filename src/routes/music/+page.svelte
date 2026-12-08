@@ -3,12 +3,10 @@
 	import PageHeading from '#lib/components/PageHeading.svelte';
 	import ReleaseGrid from '#lib/components/ReleaseGrid.svelte';
 	import VideoGrid from '#lib/components/VideoGrid.svelte';
+	import Seo from '#lib/components/Seo.svelte';
 </script>
 
-<svelte:head>
-	<title>{musicPage.title} — {site.name}</title>
-	<meta name="description" content={musicPage.description} />
-</svelte:head>
+<Seo title="{musicPage.title} — {site.name}" description={musicPage.description} />
 
 <PageHeading
 	title={musicPage.title}
