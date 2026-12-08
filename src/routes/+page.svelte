@@ -6,6 +6,8 @@
 	import EmailForm from '#lib/components/EmailForm.svelte';
 	import CallCard from '#lib/components/CallCard.svelte';
 	import { onMount } from 'svelte';
+	import Seo from '#lib/components/Seo.svelte';
+	import { SITE_URL, organizationData, siteDescription } from '#lib/seo.ts';
 
 	// Artist slider: the artists are stacked in one frame and slide sideways between each other.
 	// Going forward the next artist pushes in from the right and the current one leaves to the
@@ -73,12 +75,15 @@
 		restartAutoplay();
 		return () => clearInterval(timer);
 	});
+	const homeData = {
+		'@graph': [
+			organizationData(),
+			{ '@type': 'WebSite', '@id': `${SITE_URL}/#website`, name: site.name, url: SITE_URL, publisher: { '@id': `${SITE_URL}/#organization` } }
+		]
+	};
 </script>
 
-<svelte:head>
-	<title>{home.metaTitle}</title>
-	<meta name="description" content={home.heroText} />
-</svelte:head>
+<Seo title={home.metaTitle || site.name} description={siteDescription()} data={homeData} />
 
 <section class="hero">
 	<div class="hero-inner">

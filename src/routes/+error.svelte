@@ -2,6 +2,7 @@
 	import { page } from '$app/state';
 	import PageHeading from '#lib/components/PageHeading.svelte';
 	import { contactPage, errorPage as copy, musicPage, newsPage, site, videosPage } from '#lib/content.ts';
+	import Seo from '#lib/components/Seo.svelte';
 
 	// The CMS live preview shows this page as a 404 for a draft of the error texts.
 	let { previewStatus }: { previewStatus?: number } = $props();
@@ -19,10 +20,7 @@
 	];
 </script>
 
-<svelte:head>
-	<title>{notFound ? 'Page not found' : 'Error'} — {site.name}</title>
-	<meta name="robots" content="noindex" />
-</svelte:head>
+<Seo title="{notFound ? 'Page not found' : 'Error'} — {site.name}" description={notFound ? copy.notFoundText : copy.errorText} noindex />
 
 <PageHeading {title} {subtitle} />
 

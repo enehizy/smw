@@ -27,6 +27,10 @@
       "url": "https://facebook.com"
     }
   ],
+  "seo": {
+    "seoDescription": "Slesh Music Worldwide (SMW) is a Nigerian record label and entertainment company. Stream music from Big Slesh and our artists, watch videos and book shows.",
+    "shareImage": ""
+  },
   "menu": {
     "home": "Home",
     "about": "About Us",

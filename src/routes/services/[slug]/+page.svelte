@@ -4,16 +4,28 @@
 	import EmailForm from '#lib/components/EmailForm.svelte';
 	import { aboutPage, frameStyle, services, site } from '#lib/content.ts';
 	import type { PageProps } from './$types';
+	import Seo from '#lib/components/Seo.svelte';
+	import { SITE_URL, organizationData } from '#lib/seo.ts';
 
 	let { data }: PageProps = $props();
 	const service = $derived(data.service);
 	let emailOpen = $state(false);
+	const serviceData = $derived({
+		'@type': 'Service',
+		name: service.title,
+		description: service.description,
+		url: `${SITE_URL}/services/${service.slug}`,
+		provider: organizationData()
+	});
 </script>
 
-<svelte:head>
-	<title>{service.title} — {site.name}</title>
-	<meta name="description" content={service.description} />
-</svelte:head>
+<Seo
+	title="{service.title} — {site.name}"
+	description={service.description}
+	image={service.image}
+	imageAlt={service.title}
+	data={serviceData}
+/>
 
 <PageHeading
 	title={aboutPage.servicePageTitle}

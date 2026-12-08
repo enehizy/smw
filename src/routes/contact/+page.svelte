@@ -6,6 +6,7 @@
 	import Modal from '#lib/components/Modal.svelte';
 	import EmailForm from '#lib/components/EmailForm.svelte';
 	import CallCard from '#lib/components/CallCard.svelte';
+	import Seo from '#lib/components/Seo.svelte';
 
 	const presetSubject = page.url.searchParams.get('subject') ?? '';
 	let emailOpen = $state(false);
@@ -16,10 +17,7 @@
 	});
 </script>
 
-<svelte:head>
-	<title>{contact.title} — {site.name}</title>
-	<meta name="description" content={contact.subtitle} />
-</svelte:head>
+<Seo title="{contact.title} — {site.name}" description="{contact.subtitle} Bookings, collaborations, brand partnerships and music licensing with {site.name}." />
 
 <PageHeading title={contact.title} subtitle={contact.subtitle} />
 

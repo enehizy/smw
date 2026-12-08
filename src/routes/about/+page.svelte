@@ -2,12 +2,11 @@
 	import { aboutPage as about, frameStyle, services, site, team } from '#lib/content.ts';
 	import PageHeading from '#lib/components/PageHeading.svelte';
 	import Icon from '#lib/components/Icon.svelte';
+	import Seo from '#lib/components/Seo.svelte';
+	import { organizationData } from '#lib/seo.ts';
 </script>
 
-<svelte:head>
-	<title>{about.title} — {site.name}</title>
-	<meta name="description" content={about.subtitle} />
-</svelte:head>
+<Seo title="{about.title} — {site.name}" description={about.intro || about.subtitle} data={organizationData()} />
 
 <PageHeading title={about.title} subtitle={about.subtitle} />
 
