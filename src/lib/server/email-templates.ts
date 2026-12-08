@@ -100,7 +100,7 @@ function layout({
 const heading = (text: string, sub: string) => `
 		<tr><td align="center" style="padding:8px 32px 24px;">
 			<h1 style="margin:0;font-family:${HEADING_FONT};font-weight:600;font-size:24px;line-height:32px;color:${INK};">${text}</h1>
-			<p style="margin:8px 0 0;font-family:${BODY_FONT};font-size:15px;line-height:22px;color:${MUTED};">${sub}</p>
+			${sub ? `<p style="margin:8px 0 0;font-family:${BODY_FONT};font-size:15px;line-height:22px;color:${MUTED};">${sub}</p>` : ''}
 		</td></tr>`;
 
 const messageBox = (label: string, message: string) => `
@@ -153,6 +153,15 @@ export function enquiryEmail(e: Enquiry, origin: string, logo: LogoMode = 'cid')
 /** CMS link: on-site paths become absolute, so they work from a mail app. */
 const absolute = (href: string, origin: string) => (href.startsWith('/') ? origin + href : href);
 
+/** Red button to a CMS link; nothing when either the text or the link is empty. */
+const actionButton = (label: string, href: string, origin: string) =>
+	label && href
+		? `
+		<tr><td align="center" style="padding:0 32px 32px;">
+			<a href="${escapeHtml(absolute(href, origin))}" style="display:inline-block;background:${RED};color:#ffffff;font-family:${HEADING_FONT};font-weight:600;font-size:16px;text-decoration:none;padding:12px 32px;border-radius:8px;">${escapeHtml(label)}</a>
+		</td></tr>`
+		: '';
+
 /**
  * Sent to the visitor to confirm their message arrived. Wording comes from Site settings →
  * Auto-reply e-mail; the CMS live preview passes its unsaved draft as `c`.
@@ -161,13 +170,7 @@ export function autoReplyEmail(e: Enquiry, origin: string, logo: LogoMode = 'cid
 	const first = e.name.split(' ')[0];
 	const fill = (value: string) => value.replace(/\{name\}/g, first);
 	const subjectLine = e.custom || e.subject;
-	const button =
-		c.autoReplyButtonLabel && c.autoReplyButtonLink
-			? `
-		<tr><td align="center" style="padding:0 32px 32px;">
-			<a href="${escapeHtml(absolute(c.autoReplyButtonLink, origin))}" style="display:inline-block;background:${RED};color:#ffffff;font-family:${HEADING_FONT};font-weight:600;font-size:16px;text-decoration:none;padding:12px 32px;border-radius:8px;">${escapeHtml(c.autoReplyButtonLabel)}</a>
-		</td></tr>`
-			: '';
+	const button = actionButton(c.autoReplyButtonLabel, c.autoReplyButtonLink, origin);
 
 	const html = layout({
 		origin,
@@ -182,6 +185,25 @@ export function autoReplyEmail(e: Enquiry, origin: string, logo: LogoMode = 'cid
 
 	const text = `${fill(c.autoReplyHeading)}\n\n${fill(c.autoReplyText)}\n\nYour message (${subjectLine}):\n${e.message}\n\n${site.name}\n${site.phones.join(' | ')}`;
 	return { subject: `${fill(c.autoReplySubject)} — ${site.name}`, html, text };
+}
+
+/**
+ * Sent to someone who signs up on the Shop page to hear about the merch launch. Wording comes from
+ * Site settings → E-mails → Shop launch sign-up e-mail; the CMS live preview passes its draft as `c`.
+ */
+export function signupEmail(origin: string, logo: LogoMode = 'cid', c: EmailCopy = emailCopy) {
+	const html = layout({
+		origin,
+		logo,
+		preheader: c.signupText.split(/\r?\n/)[0],
+		body: `${heading(escapeHtml(c.signupHeading), '')}
+		<tr><td style="padding:0 32px 28px;font-family:${BODY_FONT};font-size:15px;line-height:24px;color:${INK};text-align:center;">
+			<p style="margin:0;">${multiline(c.signupText)}</p>
+		</td></tr>${actionButton(c.signupButtonLabel, c.signupButtonLink, origin)}`
+	});
+	const link = c.signupButtonLabel && c.signupButtonLink ? `\n\n${c.signupButtonLabel}: ${absolute(c.signupButtonLink, origin)}` : '';
+	const text = `${c.signupHeading}\n\n${c.signupText}${link}\n\n${site.name}`;
+	return { subject: `${c.signupSubject} — ${site.name}`, html, text };
 }
 
 export type SignInDetails = {

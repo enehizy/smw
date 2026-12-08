@@ -4,5 +4,12 @@
 	"autoReplySubheading": "We have received your message and will respond to you shortly.",
 	"autoReplyText": "Thank you for contacting Slesh Music Worldwide. A member of our team will get back to you as soon as possible. If you need to add anything, simply reply to this e-mail.",
 	"autoReplyButtonLabel": "Explore our music",
-	"autoReplyButtonLink": "/music"
+	"autoReplyButtonLink": "/music",
+	"shopSignup": {
+		"signupSubject": "You're on the list",
+		"signupHeading": "You're on the list!",
+		"signupText": "Thanks for signing up. We'll e-mail you as soon as the LOVE WORLD merch collection launches, so you can be among the first to get yours.\n\nIn the meantime, catch up on our latest music.",
+		"signupButtonLabel": "Listen now",
+		"signupButtonLink": "/music"
+	}
 }

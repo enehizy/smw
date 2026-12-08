@@ -657,6 +657,17 @@ collections:
           - { name: autoReplyText, label: Message, widget: text }
           - { name: autoReplyButtonLabel, label: Button text, widget: string, required: false }
           - { name: autoReplyButtonLink, label: Button link, widget: string, required: false, hint: A page on the site (e.g. /music) or a full web address. Leave empty to hide the button. }
+          - name: shopSignup
+            label: Shop launch sign-up e-mail
+            widget: object
+            collapsed: true
+            hint: Sent to someone who signs up on the Shop page to hear when the merch launches.
+            fields:
+              - { name: signupSubject, label: Subject line, widget: string, hint: The site name is added at the end. }
+              - { name: signupHeading, label: Heading, widget: string }
+              - { name: signupText, label: Message, widget: text }
+              - { name: signupButtonLabel, label: Button text, widget: string, required: false }
+              - { name: signupButtonLink, label: Button link, widget: string, required: false, hint: A page on the site (e.g. /music) or a full web address. Leave empty to hide the button. }
 
       - name: errors
         label: Error pages (404)
