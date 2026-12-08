@@ -1,7 +1,7 @@
 import { error, json } from '@sveltejs/kit';
 import { CONTACT_FROM_EMAIL, CONTACT_TO_EMAIL, RESEND_API_KEY, RESEND_SEGMENT_ID } from '$app/env/private';
 import { Resend } from 'resend';
-import { escapeHtml } from '#lib/server/email-templates.ts';
+import { escapeHtml, logoAttachment, signupEmail } from '#lib/server/email-templates.ts';
 import type { RequestHandler } from './$types';
 
 // Shop "Get notified" sign-ups. Each address is saved as a contact in Resend and added to the
@@ -11,7 +11,7 @@ export const prerender = false;
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export const POST: RequestHandler = async ({ request }) => {
+export const POST: RequestHandler = async ({ request, url }) => {
 	let body: Record<string, unknown>;
 	try {
 		body = await request.json();
@@ -31,6 +31,20 @@ export const POST: RequestHandler = async ({ request }) => {
 	}
 
 	const resend = new Resend(RESEND_API_KEY);
+
+	// "You're on the list" to the person who signed up. Only from the label's verified domain: Resend's
+	// onboarding sender can't reach other people. The sign-up is saved either way, so a failure is only logged.
+	const confirm = async () => {
+		if (!CONTACT_FROM_EMAIL) return;
+		const { error: confirmError } = await resend.emails.send({
+			from: CONTACT_FROM_EMAIL,
+			to: email,
+			...(CONTACT_TO_EMAIL ? { replyTo: CONTACT_TO_EMAIL } : {}),
+			...signupEmail(url.origin),
+			attachments: [logoAttachment]
+		});
+		if (confirmError) console.error('Shop sign-up: confirmation e-mail failed', confirmError);
+	};
 	const created = await resend.contacts.create({ email, segments: [{ id: RESEND_SEGMENT_ID }] });
 
 	if (created.error) {
@@ -41,8 +55,11 @@ export const POST: RequestHandler = async ({ request }) => {
 			console.error('Shop sign-up: Resend error', created.error, added.error);
 			error(502, 'We couldn’t save your sign-up. Please try again later.');
 		}
+		await confirm();
 		return json({ ok: true });
 	}
+
+	await confirm();
 
 	// New sign-up: let the site owner know. The address is already saved, so a failure here is
 	// only logged.

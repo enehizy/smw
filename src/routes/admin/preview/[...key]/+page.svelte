@@ -48,7 +48,7 @@
 	const DRAFT = '__draft__';
 	let slug = $state(DRAFT);
 	let version = $state(0); // bumped per draft: redraws the page from the updated content
-	let email = $state<{ subject: string; html: string } | null>(null);
+	let emails = $state<{ label: string; subject: string; html: string }[] | null>(null);
 	let emailTimer: ReturnType<typeof setTimeout> | undefined;
 
 	const article = $derived(version >= 0 ? news.find((n) => n.slug === slug) : undefined);
@@ -60,7 +60,7 @@
 		clearTimeout(emailTimer);
 		emailTimer = setTimeout(async () => {
 			const res = await fetch('/admin/preview-email', { method: 'POST', body: JSON.stringify(draft) });
-			if (res.ok) email = await res.json();
+			if (res.ok) emails = await res.json();
 		}, 250);
 	}
 
@@ -114,9 +114,12 @@
 
 {#if data.key === 'settings/emails'}
 	<div class="email">
-		{#if email}
-			<p class="subject"><span>Subject</span> {email.subject}</p>
-			<iframe title="Auto-reply e-mail" srcdoc={email.html}></iframe>
+		{#if emails}
+			{#each emails as email (email.label)}
+				<h2 class="which">{email.label}</h2>
+				<p class="subject"><span>Subject</span> {email.subject}</p>
+				<iframe title={email.label} srcdoc={email.html}></iframe>
+			{/each}
 		{:else}
 			<p class="waiting">Loading preview…</p>
 		{/if}
@@ -156,6 +159,19 @@
 		min-height: 100vh;
 		padding: 16px;
 		background: #f3f3f3;
+	}
+
+	.which {
+		margin: 12px 0 0;
+		font-size: 13px;
+		font-weight: 600;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: #6b6b6b;
+	}
+
+	.which:first-child {
+		margin-top: 0;
 	}
 
 	.subject {

@@ -540,11 +540,16 @@ const emailKeys = [
 	'autoReplySubheading',
 	'autoReplyText',
 	'autoReplyButtonLabel',
-	'autoReplyButtonLink'
+	'autoReplyButtonLink',
+	'signupSubject',
+	'signupHeading',
+	'signupText',
+	'signupButtonLabel',
+	'signupButtonLink'
 ] as const;
 export type EmailCopy = Record<(typeof emailKeys)[number], string>;
 
-/** Auto-reply e-mail text from a settings/emails file (or a CMS draft of it, for the preview). */
+/** Auto-reply and Shop sign-up e-mail text from a settings/emails file (or a CMS draft of it, for the preview). */
 export const toEmailCopy = (data: Raw): EmailCopy => strings(flatten(data), emailKeys);
 
 export const emailCopy: EmailCopy = fileContent(
