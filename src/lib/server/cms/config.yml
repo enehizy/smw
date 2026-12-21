@@ -251,7 +251,7 @@ collections:
       - name: socials
         label: Social links
         widget: object
-        hint: Paste the full profile link for each platform. Empty ones are hidden.
+        hint: Paste the profile link for each platform (e.g. https://www.youtube.com/@name). Empty ones are hidden.
         fields:
           - { name: instagram, label: Instagram, widget: string, required: false }
           - { name: facebook, label: Facebook, widget: string, required: false }

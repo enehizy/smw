@@ -142,10 +142,17 @@ function itemList<T extends { slug: string }>(
 
 const TRACKING_PARAMS = /^(utm_\w+|fbclid|gclid|igshid|si)$/;
 
-/** Strips social-media tracking parameters (utm_*, fbclid, si…) that come with copied links. */
+/** A pasted web address missing its scheme ("www.youtube.com/@x", "x.com/name"). */
+const BARE_DOMAIN = /^(?:[a-z0-9-]+\.)+[a-z]{2,}(?:[/?#:]|$)/i;
+
+/**
+ * Strips social-media tracking parameters (utm_*, fbclid, si…) that come with copied links,
+ * and adds https:// to addresses pasted without it.
+ */
 export function cleanUrl(value: unknown): string {
-	const raw = text(value);
+	let raw = text(value);
 	if (!raw) return '';
+	if (BARE_DOMAIN.test(raw)) raw = `https://${raw}`;
 	try {
 		const u = new URL(raw);
 		for (const key of [...u.searchParams.keys()]) {
